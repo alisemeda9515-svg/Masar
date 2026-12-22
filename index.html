@@ -293,47 +293,99 @@ function tripForm(r){ r=r||{}; openForm(r.id?'Edit trip':'New trip',
     await dbSave('trips',r.id,fd); }); }
 
 /* ---------------- views ---------------- */
+/* ---- executive dashboard helpers ---- */
+function kpi(cls,k,v,s,drillFn){ const id='k'+Math.random().toString(36).slice(2,8); if(drillFn)setTimeout(()=>{const el=document.getElementById(id); if(el){el.style.cursor='pointer'; el.onclick=drillFn; el.title='Click to view records';}},0); return '<div class="c '+(cls||'')+'" id="'+id+'"><div class="k">'+k+'</div><div class="v num">'+v+'</div><div class="s">'+(s||'')+'</div></div>'; }
+function hbars(items,color){ if(!items.length)return '<div class="empty">No data yet.</div>'; const mx=Math.max(1,...items.map(i=>Math.abs(i.v))); return items.map(i=>{ const w=(Math.abs(i.v)/mx*100).toFixed(0); const cc=i.v<0?'var(--bad)':(color||'var(--gold)'); return '<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><span style="width:130px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(i.l)+'</span><span style="flex:1;height:14px;background:#f0ede6;border-radius:7px;overflow:hidden"><span style="display:block;height:100%;width:'+w+'%;background:'+cc+';border-radius:7px"></span></span><span style="width:90px;text-align:right;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums">'+i.disp+'</span></div>'; }).join(''); }
+function drill(title,cols,rows,render){ const bg=document.createElement('div'); bg.className='modal-bg'; bg.innerHTML='<div class="modal" style="max-width:900px"><div class="modal-h"><b>'+esc(title)+'</b><button type="button" class="x">&#10005;</button></div><div class="modal-b" style="padding:12px 16px">'+(rows.length?table(cols,rows,render):'<div class="empty">No records.</div>')+'</div></div>'; document.body.appendChild(bg); const close=()=>bg.remove(); bg.querySelector('.x').onclick=close; bg.onclick=e=>{ if(e.target===bg)close(); }; }
+function tripDrill(title,rows){ drill(title,[{t:'Code'},{t:'Client'},{t:'Route'},{t:'Selling',n:1},{t:'Profit',n:1},{t:'Status'},{t:'Balance',n:1}],rows,r=>[esc(r.sheet_code||'-'),esc(r.client_name||'-'),esc((r.origin||'-')+' -> '+(r.destination||'-')),money(r.selling_price,r.currency),money(r.profit,r.currency),statusPill(r.status),money(r.contract_balance,r.currency)]); }
+
 async function renderDashboard(){ setLoading(); try{
-  const trips=await q('trips','loading_date,currency,selling_price,actual_cost,profit,payment_status,contract_balance,ownership,client_id,status');
-  const uRev=sum(trips,t=>t.selling_price,'USD'),uCost=sum(trips,t=>t.actual_cost,'USD'),uProf=uRev-uCost;
-  const eRev=sum(trips,t=>t.selling_price,'EGP'),eCost=sum(trips,t=>t.actual_cost,'EGP');
-  const margin=uRev?uProf/uRev:0;
-  const outstanding=sum(trips.filter(t=>t.payment_status!=='paid'),t=>t.contract_balance);
-  const clients=new Set(trips.map(t=>t.client_id).filter(Boolean)).size;
-  const mm={}; trips.filter(t=>t.currency==='USD'&&t.loading_date).forEach(t=>{ const k=t.loading_date.slice(0,7); (mm[k]=mm[k]||{m:k,rev:0,prof:0}); mm[k].rev+=Number(t.selling_price||0); mm[k].prof+=Number(t.profit||0); });
+  const trips=await q('trips','id,sheet_code,loading_date,offloading_date,currency,client_name,origin,destination,driver_name,selling_price,actual_cost,profit,payment_status,contract_balance,contract_balance_status,ownership,status');
+  let veh=[],drv=[],con=[],cli=[],cash=[],cust=[],docs=[];
+  try{ veh=await q('vehicles','plate_number,status,ownership'); }catch(e){}
+  try{ drv=await q('drivers','id,employment_status'); }catch(e){}
+  try{ con=await q('contractors','id'); }catch(e){}
+  try{ cli=await q('clients','id'); }catch(e){}
+  try{ cash=await q('cash_transactions','amount,currency'); }catch(e){}
+  try{ cust=await q('custody','amount,currency,status'); }catch(e){}
+  try{ docs=await q('v_expiring_documents','*'); }catch(e){}
+  const B=BOOKS.is,S=BOOKS.bs;
+  const cg=cur=>{ const t=trips.filter(x=>x.currency===cur); const rev=sum(t,x=>x.selling_price),cost=sum(t,x=>x.actual_cost); return {t:t,rev:rev,cost:cost,prof:rev-cost,margin:rev?(rev-cost)/rev:0}; };
+  const U=cg('USD'),E=cg('EGP');
+  const closedSet=['delivered','cancelled'];
+  const active=trips.filter(t=>!closedSet.includes(t.status));
+  const completed=trips.filter(t=>t.status==='delivered');
+  const own=trips.filter(t=>t.ownership==='own_fleet'), subc=trips.filter(t=>t.ownership!=='own_fleet');
+  const unpaid=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0);
+  const neg=trips.filter(t=>Number(t.profit||0)<0);
+  const custOut=cust.filter(c=>{const s=String(c.status||'').toLowerCase();return s!=='collected'&&s!=='settled';});
+  const availTrucks=veh.filter(v=>String(v.status||'').toLowerCase()==='available').length;
+  const soonDocs=docs.filter(d=>d.days_left<=30).sort((a,b)=>a.days_left-b.days_left);
+  const mm={}; trips.filter(t=>t.loading_date).forEach(t=>{ const k=t.loading_date.slice(0,7); (mm[k]=mm[k]||{m:k,rev:0,prof:0}); mm[k].rev+=Number(t.selling_price||0); mm[k].prof+=Number(t.profit||0); });
   const months=Object.values(mm).sort((a,b)=>a.m<b.m?-1:1);
-  const bookWin=BOOKS.is.net>=0;
-  const stg=s=>trips.filter(t=>t.status===s).length;
+  const grp=key=>{ const o={}; trips.forEach(t=>{ const k=key(t)||'-'; (o[k]=o[k]||{rev:0,prof:0,n:0}); o[k].rev+=Number(t.selling_price||0); o[k].prof+=Number(t.profit||0); o[k].n++; }); return o; };
+  const byClient=grp(t=>t.client_name), byRoute=grp(t=>(t.origin||'?')+' -> '+(t.destination||'?'));
+  const topClients=Object.entries(byClient).map(a=>({l:a[0],v:a[1].rev,disp:kshort(a[1].rev)})).sort((x,y)=>y.v-x.v).slice(0,6);
+  const topRoutes=Object.entries(byRoute).map(a=>({l:a[0],v:a[1].prof,disp:money(a[1].prof,'USD')})).sort((x,y)=>y.v-x.v).slice(0,6);
+  const today=new Date(); const AG={Current:0,'1-30':0,'31-60':0,'61-90':0,'90+':0};
+  unpaid.filter(t=>t.currency==='USD').forEach(t=>{ const d=t.loading_date?Math.floor((today-new Date(t.loading_date))/86400000):0; const b=d<=0?'Current':d<=30?'1-30':d<=60?'31-60':d<=90?'61-90':'90+'; AG[b]+=Number(t.contract_balance||0); });
+  const avgRevU=U.t.length?U.rev/U.t.length:0, avgProfU=U.t.length?U.prof/U.t.length:0;
+  const bookWin=B.net>=0; const stg=s=>trips.filter(t=>t.status===s).length;
+
   view.innerHTML=
-    '<div class="grid g4" style="margin-top:8px">'+
-      '<div class="c"><div class="flexrow"><span class="k">USD sales</span><span class="chip n">'+trips.filter(t=>t.currency==="USD").length+' trips</span></div><div class="v">'+kshort(uRev)+'</div><div class="spark">'+barsChart(months.map(m=>({v:m.rev})),"#c6a15c")+'</div></div>'+
-      '<div class="c"><div class="flexrow"><span class="k">Gross profit (USD)</span><span class="chip '+(uProf>=0?"up":"dn")+'">'+pct(margin)+'</span></div><div class="v">'+kshort(uProf)+'</div><div class="s">trips revenue minus cost</div></div>'+
-      '<div class="c cream"><div class="k">EGP sales</div><div class="v">'+Math.round(eRev).toLocaleString()+'</div><div class="s">'+Math.round(eRev-eCost).toLocaleString()+' EGP gross profit</div></div>'+
-      '<div class="c ink"><div class="k">Trips</div><div class="v">'+trips.length+'</div><div class="spark">'+areaChart(months.map(m=>({v:m.rev})),"#9bd3b0")+'</div></div>'+
+    '<div class="grid g2" style="margin-top:8px">'+
+      '<div class="c pl"><div class="flexrow"><strong>Operations - are the trips profitable?</strong><span class="result '+(U.prof>=0?"win":"lose")+'">'+(U.prof>=0?"Profitable":"Losing")+'</span></div><div style="margin-top:10px">'+
+        '<div class="row"><span class="lab">Revenue (USD trips)</span><span>'+money(U.rev,"USD")+'</span></div>'+
+        '<div class="row"><span class="lab">Trip costs</span><span class="neg">'+money(-U.cost,"USD")+'</span></div>'+
+        '<div class="row net"><span class="lab">Gross profit</span><span class="'+(U.prof>=0?"pos":"neg")+'">'+money(U.prof,"USD")+'</span></div></div></div>'+
+      '<div class="c"><div class="flexrow"><strong>The books - winning overall?</strong><span class="result '+(bookWin?"win":"lose")+'">'+(bookWin?"Profit":"Book loss")+'</span></div><div style="margin-top:10px" class="pl">'+
+        '<div class="row"><span class="lab">Total revenue</span><span>'+money(B.rev,"EGP")+'</span></div>'+
+        '<div class="row"><span class="lab">Gross profit</span><span class="pos">'+money(B.gross,"EGP")+'</span></div>'+
+        '<div class="row"><span class="lab">Admin + provisions</span><span class="neg">'+money(-(B.admin+B.provisions),"EGP")+'</span></div>'+
+        '<div class="row net"><span class="lab">Net result</span><span class="'+(bookWin?"pos":"neg")+'">'+money(B.net,"EGP")+'</span></div></div></div>'+
+    '</div>'+
+    '<h2>Financial KPIs</h2><div class="grid g4">'+
+      kpi('','Revenue (USD trips)',money(U.rev,'USD'),U.t.length+' trips . click to view',()=>tripDrill('USD trips',U.t))+
+      kpi('mint','Gross profit (USD)',money(U.prof,'USD'),pct(U.margin)+' margin',()=>tripDrill('USD trips',U.t))+
+      kpi('cream','Revenue (EGP trips)',money(E.rev,'EGP'),E.t.length+' trips',()=>tripDrill('EGP trips',E.t))+
+      kpi('ink','Net result (books)',money(B.net,'EGP'),'company-wide, '+BOOKS.asof)+
+      kpi('','Cash balance',money(S.cash,'EGP'),'from books')+
+      kpi('','Bank balance',money(S.banks,'EGP'),'from books')+
+      kpi('rose','Receivables (USD)',money(sum(unpaid,t=>t.contract_balance,'USD'),'USD'),unpaid.length+' unpaid . click',()=>tripDrill('Unpaid / outstanding trips',unpaid))+
+      kpi('sky','Operating expenses',money(B.admin,'EGP'),'admin & general (books)')+
+    '</div>'+
+    '<h2>Operational KPIs</h2><div class="grid g4">'+
+      kpi('','Total shipments',trips.length,'all trips',()=>tripDrill('All trips',trips))+
+      kpi('mint','Active',active.length,'in progress',()=>tripDrill('Active trips',active))+
+      kpi('','Completed',completed.length,'delivered',()=>tripDrill('Completed trips',completed))+
+      kpi(neg.length?'rose':'','Losing money',neg.length,'negative profit',()=>tripDrill('Negative-profit trips',neg))+
+      kpi('','Own-truck',own.length,'your rig',()=>tripDrill('Own-fleet trips',own))+
+      kpi('','Subcontracted',subc.length,'contractors',()=>tripDrill('Subcontracted trips',subc))+
+      kpi('','Avg revenue / trip',money(avgRevU,'USD'),'USD trips')+
+      kpi('','Avg profit / trip',money(avgProfU,'USD'),'USD trips')+
+      kpi('lav','Active trucks',veh.length,availTrucks+' available')+
+      kpi('','Active drivers',drv.length,'on the roster')+
+      kpi('','Active contractors',con.length,'')+
+      kpi('','Active clients',cli.length,'')+
+    '</div>'+
+    '<h2>Shipment status</h2><div class="pipe">'+
+      ['quotation','booked','loading','border','in_transit','delivered'].map(s=>'<div class="st"><div class="n">'+stg(s)+'</div><div class="l">'+s.replace("_"," ")+'</div></div>').join('')+'</div>'+
+    '<div class="grid g2" style="margin-top:14px">'+
+      '<div class="c"><div class="k">Revenue by client</div><div style="margin-top:12px">'+hbars(topClients,'var(--gold)')+'</div></div>'+
+      '<div class="c"><div class="k">Profit by route</div><div style="margin-top:12px">'+hbars(topRoutes,'#2f8f5b')+'</div></div>'+
     '</div>'+
     '<div class="grid g2" style="margin-top:14px">'+
-      '<div class="c pl"><div class="flexrow"><strong>Operations - are the trips profitable?</strong><span class="result '+(uProf>=0?"win":"lose")+'">'+(uProf>=0?"Profitable":"Losing")+'</span></div><div style="margin-top:10px">'+
-        '<div class="row"><span class="lab">Revenue (USD trips)</span><span>'+money(uRev,"USD")+'</span></div>'+
-        '<div class="row"><span class="lab">Trip costs</span><span class="neg">'+money(-uCost,"USD")+'</span></div>'+
-        '<div class="row net"><span class="lab">Gross profit</span><span class="'+(uProf>=0?"pos":"neg")+'">'+money(uProf,"USD")+'</span></div></div>'+
-        '<div class="note">Operational margin on your trips, live from the trip data. Company-wide profit/loss (after admin, startup and depreciation) is in the books below.</div></div>'+
-      '<div class="c"><div class="flexrow"><strong>The books - are we winning overall?</strong><span class="result '+(bookWin?"win":"lose")+'">'+(bookWin?"Profit":"Book loss")+'</span></div><div style="margin-top:10px" class="pl">'+
-        '<div class="row"><span class="lab">Total revenue</span><span>'+money(BOOKS.is.rev,"EGP")+'</span></div>'+
-        '<div class="row"><span class="lab">Activity cost</span><span class="neg">'+money(-BOOKS.is.cost,"EGP")+'</span></div>'+
-        '<div class="row"><span class="lab">Gross profit</span><span class="pos">'+money(BOOKS.is.gross,"EGP")+'</span></div>'+
-        '<div class="row"><span class="lab">Admin + provisions</span><span class="neg">'+money(-(BOOKS.is.admin+BOOKS.is.provisions),"EGP")+'</span></div>'+
-        '<div class="row net"><span class="lab">Net result</span><span class="'+(bookWin?"pos":"neg")+'">'+money(BOOKS.is.net,"EGP")+'</span></div></div>'+
-        '<div class="note">From your accounting books (MASAR.xlsx), '+BOOKS.asof+'. The loss is driven by startup, admin and provision costs - the trucking operation itself runs a positive margin.</div></div>'+
+      '<div class="c"><div class="k">Receivables aging (USD)</div><div style="margin-top:12px">'+hbars(Object.keys(AG).map(k=>({l:k,v:AG[k],disp:money(AG[k],'USD')})),'#c7563f')+'</div></div>'+
+      '<div class="c"><div class="k">Own fleet vs subcontracted</div><div style="margin-top:12px">'+hbars([{l:'Own-truck revenue',v:sum(own,t=>t.selling_price,'USD'),disp:kshort(sum(own,t=>t.selling_price,'USD'))},{l:'Subcontracted revenue',v:sum(subc,t=>t.selling_price,'USD'),disp:kshort(sum(subc,t=>t.selling_price,'USD'))},{l:'Own-truck profit',v:sum(own,t=>t.profit,'USD'),disp:kshort(sum(own,t=>t.profit,'USD'))},{l:'Subcontracted profit',v:sum(subc,t=>t.profit,'USD'),disp:kshort(sum(subc,t=>t.profit,'USD'))}],'var(--gold)')+'</div></div>'+
     '</div>'+
-    '<h2>Trip status</h2><div class="pipe">'+
-      ['quotation','booked','loading','border','in_transit','delivered'].map(s=>'<div class="st"><div class="n">'+stg(s)+'</div><div class="l">'+s.replace("_"," ")+'</div></div>').join('')+'</div>'+
-    '<h2>Revenue by month (USD)</h2><div class="c"><div class="spark" style="min-height:140px">'+areaChart(months.map(m=>({v:m.rev})),"#c6a15c")+'</div><div class="flexrow" style="margin-top:8px;font-size:12px;color:var(--mut)">'+months.map(m=>'<span>'+mLabel(m.m)+'</span>').join('')+'</div></div>'+
-    '<h2>Operations</h2><div class="grid g4">'+
-      '<div class="c mint"><div class="k">Own-truck trips</div><div class="v">'+trips.filter(t=>t.ownership==="own_fleet").length+'</div><div class="s">your rig</div></div>'+
-      '<div class="c sky"><div class="k">Subcontracted</div><div class="v">'+trips.filter(t=>t.ownership!=="own_fleet").length+'</div><div class="s">contractors</div></div>'+
-      '<div class="c lav"><div class="k">Clients</div><div class="v">'+clients+'</div><div class="s">active</div></div>'+
-      '<div class="c rose"><div class="k">Outstanding</div><div class="v">'+kshort(outstanding)+'</div><div class="s">to collect</div></div>'+
-    '</div>';
+    '<h2>Revenue by month</h2><div class="c"><div class="spark" style="min-height:140px">'+areaChart(months.map(m=>({v:m.rev})),"#c6a15c")+'</div><div class="flexrow" style="margin-top:8px;font-size:12px;color:var(--mut)">'+months.map(m=>'<span>'+mLabel(m.m)+'</span>').join('')+'</div></div>'+
+    '<h2>Alerts center</h2>'+
+      (function(){ const al=[];
+        neg.forEach(t=>al.push({k:'Negative profit',v:(t.sheet_code||t.client_name||'Trip'),s:money(t.profit,t.currency)+' loss',bad:1}));
+        unpaid.forEach(t=>al.push({k:'Outstanding payment',v:(t.client_name||'Client'),s:money(t.contract_balance,t.currency)+' to collect',bad:0}));
+        custOut.forEach(c=>al.push({k:'Unsettled custody',v:'Driver custody',s:money(c.amount,c.currency)+' not returned',bad:0}));
+        soonDocs.forEach(d=>al.push({k:(d.doc_kind||'document').replace(/_/g,' '),v:d.label,s:(d.days_left<0?('expired '+Math.abs(d.days_left)+'d ago'):(d.days_left+'d left')),bad:d.days_left<0}));
+        return al.length? al.slice(0,20).map(a=>'<div class="band" style="border-left-color:'+(a.bad?'var(--bad)':'var(--warn)')+'"><div class="flexrow"><div><div class="k">'+esc(a.k)+'</div><div class="v" style="font-size:15px">'+esc(a.v)+'</div></div><div class="s">'+esc(a.s)+'</div></div></div>').join('') : '<div class="band"><div class="k">All clear</div><div class="s">No outstanding alerts right now.</div></div>'; })();
 }catch(e){ errBox(e); } }
 
 async function renderTrips(){ setLoading(); try{
