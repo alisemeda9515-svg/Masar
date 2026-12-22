@@ -227,7 +227,7 @@ async function renderAlerts(){ setLoading(); try{
     (soon.length? soon.map(r=>{
       const over=r.days_left<0; const cls=over?'bad':(r.days_left<=14?'warn':'');
       return '<div class="sec-band" style="'+(cls==='bad'?'border-left-color:var(--bad)':cls==='warn'?'':'border-left-color:var(--line)')+'">'+
-        '<div class="k">'+esc(r.doc_kind.replace(/_/g,\' \'))+'</div>'+
+        '<div class="k">'+esc(r.doc_kind.replace(/_/g,' '))+'</div>'+
         '<div class="v">'+esc(r.label)+'</div>'+
         '<div class="s mut">'+(over?('Expired '+Math.abs(r.days_left)+' days ago'):(r.days_left+' days left'))+' · expires '+dt(r.expiry_date)+'</div></div>';
     }).join('') : '<div class="empty">No documents expiring in the next 60 days.</div>')+
