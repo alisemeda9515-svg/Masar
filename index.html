@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masar — Operations</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{ --bg:#0b0b0b; --panel:#161616; --panel2:#1c1c1c; --line:#2a2a2a; --fg:#ece7dd; --mut:#9b958a;
+    --gold:#c6a15c; --ok:#79c58f; --bad:#e0795f; --warn:#d7a948; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--bg); color:var(--fg); font-family:-apple-system,"Segoe UI",Arial,sans-serif; font-size:14px; }
+  a{ color:var(--gold); }
+  .mut{ color:var(--mut); } .num{ font-variant-numeric:tabular-nums; }
+  /* login */
+  #login{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:26px; width:100%; max-width:380px; }
+  .mark{ font-size:30px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#fff; }
+  .mark b{ color:var(--gold); }
+  .tag{ color:var(--gold); font-size:11px; letter-spacing:.26em; text-transform:uppercase; margin-top:4px; }
+  label{ display:block; font-size:12px; color:var(--mut); margin:14px 0 5px; }
+  input{ width:100%; background:#0e0e0e; border:1px solid var(--line); border-radius:9px; color:var(--fg); padding:11px 12px; font-size:15px; }
+  input:focus{ outline:2px solid var(--gold); }
+  button{ cursor:pointer; font-family:inherit; }
+  .btn{ width:100%; margin-top:18px; background:var(--gold); color:#1a1300; border:none; border-radius:9px; padding:12px; font-weight:700; font-size:15px; }
+  .btn.sec{ background:transparent; color:var(--fg); border:1px solid var(--line); }
+  .err{ color:var(--bad); font-size:13px; margin-top:12px; min-height:16px; }
+  /* app shell */
+  #app{ display:none; min-height:100vh; }
+  header{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px;
+    border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(11,11,11,.92); backdrop-filter:blur(8px); z-index:10; }
+  header .mark{ font-size:20px; }
+  header .who{ font-size:12px; color:var(--mut); text-align:right; }
+  nav{ display:flex; gap:6px; overflow-x:auto; padding:10px 14px; border-bottom:1px solid var(--line); position:sticky; top:53px; background:var(--bg); z-index:9; }
+  nav button{ white-space:nowrap; background:var(--panel); color:var(--mut); border:1px solid var(--line); border-radius:20px; padding:8px 15px; font-size:13px; font-weight:600; }
+  nav button.on{ background:var(--gold); color:#1a1300; border-color:var(--gold); }
+  main{ padding:18px; max-width:1100px; margin:0 auto; }
+  h2{ font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut); margin:4px 0 14px; }
+  .tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:22px; }
+  .tile{ background:linear-gradient(180deg,#191919,#141414); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .tile.accent{ border-left:3px solid var(--gold); }
+  .tile.warn{ border-left:3px solid var(--warn); }
+  .tile .k{ font-size:11px; color:var(--mut); letter-spacing:.04em; text-transform:uppercase; }
+  .tile .v{ font-size:26px; font-weight:700; margin-top:6px; }
+  .tile .s{ font-size:12px; color:var(--mut); margin-top:3px; }
+  .sec-band{ background:linear-gradient(90deg,#1a1710,#141414); border:1px solid #3a2f1c; border-left:4px solid var(--gold);
+    border-radius:12px; padding:16px 18px; margin-bottom:22px; }
+  .sec-band .k{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .sec-band .v{ font-size:28px; font-weight:700; margin-top:5px; }
+  .tbl-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  thead th{ color:var(--mut); font-weight:600; font-size:11px; letter-spacing:.03em; text-transform:uppercase; position:sticky; top:0; background:var(--panel); }
+  td.n,th.n{ text-align:right; font-variant-numeric:tabular-nums; }
+  tbody tr:hover{ background:#141414; }
+  .pill{ display:inline-block; padding:1px 8px; border-radius:20px; font-size:11px; }
+  .pill.ok{ color:var(--ok); background:rgba(121,197,143,.14); }
+  .pill.bad{ color:var(--bad); background:rgba(224,121,95,.14); }
+  .pill.warn{ color:var(--warn); background:rgba(215,169,72,.16); }
+  .chips span{ display:inline-block; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:6px 13px; margin:3px; font-size:13px; }
+  .empty{ color:var(--mut); padding:30px; text-align:center; }
+  .loading{ color:var(--mut); padding:30px; text-align:center; }
+  @media(max-width:560px){ main{ padding:14px; } .tile .v{ font-size:22px; } }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <div class="mark">م<b>ـ</b>سار</div>
+    <div class="tag">Cross-Border Trucking</div>
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+      <label>Password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      <button class="btn" type="submit" id="loginBtn">Sign in</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="mark">م<b>ـ</b>سار</div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="who" id="who"></div>
+      <button class="btn sec" style="width:auto;margin:0;padding:8px 13px;font-size:13px" id="signout">Sign out</button>
+    </div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="view"><div class="loading">Loading…</div></main>
+</div>
+
+<script>
+const SUPABASE_URL = "https://oqqtymuwzwmnwnqrwwbd.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_3bgfF8ojEUc8acH-jOdwgQ_Z5BCadKV";   // publishable key — safe to be public; protected by row-level security
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ---- formatting ----
+const money = (n,c)=>{ n=Number(n||0); const r=Math.round(n).toLocaleString('en-US'); return c==='EGP'? r+' EGP' : (c==='SAR'? r+' SAR' : '$'+r); };
+const pct = n => (Number(n||0)*100).toFixed(1)+'%';
+const dt = d => d ? String(d).slice(0,10) : '—';
+const esc = s => (s==null?'':String(s)).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+// ---- data helpers ----
+async function q(table, select='*', opts={}){
+  let query = sb.from(table).select(select);
+  if(opts.order) query = query.order(opts.order, {ascending: opts.asc!==false});
+  const { data, error } = await query;
+  if(error){ throw error; }
+  return data||[];
+}
+const sum = (rows, f, cur) => rows.filter(r=>!cur||r.currency===cur).reduce((s,r)=>s+Number(f(r)||0),0);
+
+// ---- views ----
+const TABS = ['Overview','Trips','Fleet','Drivers','Contractors','Custody','Collections','Cash','Alerts'];
+let CURRENT = 'Overview';
+const view = document.getElementById('view');
+
+function setLoading(){ view.innerHTML = '<div class="loading">Loading…</div>'; }
+function errBox(e){ view.innerHTML = '<div class="empty">Couldn\'t load this. '+esc(e.message||e)+'</div>'; }
+
+function table(cols, rows, render){
+  if(!rows.length) return '<div class="empty">Nothing here yet.</div>';
+  let h='<div class="tbl-wrap"><table><thead><tr>'+cols.map(c=>'<th class="'+(c.n?'n':'')+'">'+c.t+'</th>').join('')+'</tr></thead><tbody>';
+  h+=rows.map(r=>'<tr>'+render(r).map((c,i)=>'<td class="'+(cols[i].n?'n':'')+'">'+c+'</td>').join('')+'</tr>').join('');
+  return h+'</tbody></table></div>';
+}
+function statusPill(s){ if(!s) return '—'; const v=String(s).toLowerCase();
+  const cls = (v==='paid'||v==='collected'||v==='available')?'ok':(v==='pending'||v==='not paid'||v==='unpaid')?'bad':'warn';
+  return '<span class="pill '+cls+'">'+esc(s)+'</span>'; }
+
+async function renderOverview(){
+  setLoading();
+  try{
+    const trips = await q('trips','loading_date,client_name,currency,selling_price,actual_cost,profit,payment_status,contract_balance,ownership');
+    const usd = trips.filter(t=>t.currency==='USD'), egp=trips.filter(t=>t.currency==='EGP');
+    const uSell=sum(usd,t=>t.selling_price), uProf=sum(usd,t=>t.profit);
+    const eSell=sum(egp,t=>t.selling_price), eProf=sum(egp,t=>t.profit);
+    const outstanding = sum(trips.filter(t=>t.payment_status!=='paid'), t=>t.contract_balance);
+    view.innerHTML =
+      '<h2>Financial performance · currencies kept separate</h2>'+
+      '<div class="tiles">'+
+      tile('USD sales','$'+Math.round(uSell).toLocaleString(),usd.length+' trips','accent')+
+      tile('USD profit','$'+Math.round(uProf).toLocaleString(),uSell?pct(uProf/uSell)+' margin':'')+
+      tile('EGP sales',Math.round(eSell).toLocaleString()+' EGP',egp.length+' trip','accent')+
+      tile('EGP profit',Math.round(eProf).toLocaleString()+' EGP',eSell?pct(eProf/eSell)+' margin':'')+
+      tile('Outstanding','$'+Math.round(outstanding).toLocaleString(),'still to collect','warn')+
+      '</div>'+
+      '<h2>Operations</h2>'+
+      '<div class="tiles">'+
+      tile('Trips',trips.length,'all recorded')+
+      tile('Own-fleet trips',trips.filter(t=>t.ownership==='own_fleet').length,'on your truck')+
+      tile('Subcontracted',trips.filter(t=>t.ownership!=='own_fleet').length,'contractor trucks')+
+      '</div>';
+  }catch(e){ errBox(e); }
+}
+function tile(k,v,s,cls){ return '<div class="tile '+(cls||'')+'"><div class="k">'+k+'</div><div class="v num">'+v+'</div><div class="s">'+(s||'')+'</div></div>'; }
+
+async function renderTrips(){ setLoading(); try{
+  const rows = await q('trips','loading_date,sheet_code,client_name,origin,destination,driver_name,currency,selling_price,actual_cost,profit,payment_status,contract_balance,contract_balance_status', {order:'loading_date',asc:false});
+  view.innerHTML = '<h2>Trips · '+rows.length+'</h2>'+table(
+    [{t:'Loaded'},{t:'Code'},{t:'Client'},{t:'Route'},{t:'Driver'},{t:'Selling',n:1},{t:'Cost',n:1},{t:'Profit',n:1},{t:'Cur'},{t:'Balance'}],
+    rows, r=>[dt(r.loading_date),esc(r.sheet_code||'—'),esc(r.client_name||'—'),esc((r.origin||'—')+' → '+(r.destination||'—')),esc(r.driver_name||'—'),
+      money(r.selling_price,r.currency),money(r.actual_cost,r.currency),money(r.profit,r.currency),esc(r.currency),statusPill(r.contract_balance_status)]);
+}catch(e){ errBox(e); } }
+
+async function renderFleet(){ setLoading(); try{
+  const rows = await q('vehicles','plate_number,vehicle_type,model,year,ownership,status,licence_expiry',{order:'ownership'});
+  view.innerHTML='<h2>Fleet · '+rows.length+'</h2>'+table(
+    [{t:'Plate'},{t:'Type'},{t:'Model'},{t:'Year'},{t:'Ownership'},{t:'Status'},{t:'Licence expiry'}],
+    rows, r=>[esc(r.plate_number||'—'),esc(r.vehicle_type||'—'),esc(r.model||'—'),esc(r.year||'—'),esc(r.ownership||'—'),statusPill(r.status),dt(r.licence_expiry)]);
+}catch(e){ errBox(e); } }
+
+async function renderDrivers(){ setLoading(); try{
+  const rows = await q('drivers','full_name,phone,employment_status,licence_expiry,contractor_id',{order:'full_name'});
+  const cons = await q('contractors','id,name'); const cmap=Object.fromEntries(cons.map(c=>[c.id,c.name]));
+  view.innerHTML='<h2>Drivers · '+rows.length+'</h2>'+table(
+    [{t:'Name'},{t:'Contractor'},{t:'Status'},{t:'Licence expiry'}],
+    rows, r=>[esc(r.full_name),esc(cmap[r.contractor_id]||'—'),statusPill(r.employment_status||'active'),dt(r.licence_expiry)]);
+}catch(e){ errBox(e); } }
+
+async function renderContractors(){ setLoading(); try{
+  const cons = await q('contractors','id,name,currency',{order:'name'});
+  const trips = await q('trips','contractor_id,profit,selling_price');
+  const by={}; trips.forEach(t=>{ if(!t.contractor_id)return; (by[t.contractor_id]=by[t.contractor_id]||{n:0,sell:0,prof:0}); by[t.contractor_id].n++; by[t.contractor_id].sell+=Number(t.selling_price||0); by[t.contractor_id].prof+=Number(t.profit||0); });
+  view.innerHTML='<h2>Contractors · '+cons.length+'</h2>'+table(
+    [{t:'Contractor'},{t:'Trips',n:1},{t:'Billed',n:1},{t:'Profit',n:1}],
+    cons, c=>{ const s=by[c.id]||{n:0,sell:0,prof:0}; return [esc(c.name),s.n,money(s.sell,'USD'),money(s.prof,'USD')]; });
+}catch(e){ errBox(e); } }
+
+async function renderCustody(){ setLoading(); try{
+  const rows = await q('custody','issued_date,amount,currency,status,driver_id,trip_id',{order:'issued_date',asc:false});
+  const drv = await q('drivers','id,full_name'); const dmap=Object.fromEntries(drv.map(d=>[d.id,d.full_name]));
+  const out = sum(rows.filter(r=>String(r.status).toLowerCase()!=='collected'&&String(r.status).toLowerCase()!=='settled'), r=>r.amount);
+  view.innerHTML='<h2>Driver custody · '+rows.length+'</h2>'+
+    '<div class="tiles"><div class="tile warn"><div class="k">Outstanding custody</div><div class="v num">'+money(out,'USD')+'</div><div class="s">not yet returned</div></div></div>'+
+    table([{t:'Issued'},{t:'Driver'},{t:'Amount',n:1},{t:'Status'}],
+    rows, r=>[dt(r.issued_date),esc(dmap[r.driver_id]||'—'),money(r.amount,r.currency),statusPill(r.status)]);
+}catch(e){ errBox(e); } }
+
+async function renderCollections(){ setLoading(); try{
+  const rows = await q('trips','loading_date,client_name,currency,contract_balance,contract_balance_status,collected_from_loading,will_collect_before_offloading,will_receive_from_contractor,will_receive_status',{order:'loading_date',asc:false});
+  view.innerHTML='<h2>Collections · contract balance by stage</h2>'+table(
+    [{t:'Loaded'},{t:'Client'},{t:'Balance',n:1},{t:'At loading',n:1},{t:'Before offload',n:1},{t:'From contractor',n:1},{t:'Status'}],
+    rows, r=>[dt(r.loading_date),esc(r.client_name||'—'),money(r.contract_balance,r.currency),
+      money(r.collected_from_loading,r.currency),money(r.will_collect_before_offloading,r.currency),money(r.will_receive_from_contractor,r.currency),statusPill(r.will_receive_status||r.contract_balance_status)]);
+}catch(e){ errBox(e); } }
+
+async function renderCash(){ setLoading(); try{
+  const rows = await q('cash_transactions','txn_date,amount,amount_note,currency,status,notes,client_id,driver_id',{order:'txn_date',asc:false});
+  const cl = await q('clients','id,name'); const cm=Object.fromEntries(cl.map(c=>[c.id,c.name]));
+  const drv = await q('drivers','id,full_name'); const dm=Object.fromEntries(drv.map(d=>[d.id,d.full_name]));
+  const usd=sum(rows,r=>r.amount,'USD'), egp=sum(rows,r=>r.amount,'EGP');
+  view.innerHTML='<h2>Cash collected · '+rows.length+'</h2>'+
+    '<div class="tiles">'+tile('USD collected','$'+Math.round(usd).toLocaleString(),'')+tile('EGP collected',Math.round(egp).toLocaleString()+' EGP','')+'</div>'+
+    table([{t:'Date'},{t:'Client'},{t:'Driver'},{t:'Amount',n:1},{t:'Status'},{t:'Note'}],
+    rows, r=>[dt(r.txn_date),esc(cm[r.client_id]||'—'),esc(dm[r.driver_id]||'—'),r.amount?money(r.amount,r.currency):esc(r.amount_note||'—'),statusPill(r.status),esc(r.notes||'—')]);
+}catch(e){ errBox(e); } }
+
+async function renderAlerts(){ setLoading(); try{
+  const rows = await q('v_expiring_documents','*');
+  rows.sort((a,b)=>a.days_left-b.days_left);
+  const soon = rows.filter(r=>r.days_left<=60);
+  view.innerHTML='<h2>Licence & document expiry</h2>'+
+    (soon.length? soon.map(r=>{
+      const over=r.days_left<0; const cls=over?'bad':(r.days_left<=14?'warn':'');
+      return '<div class="sec-band" style="'+(cls==='bad'?'border-left-color:var(--bad)':cls==='warn'?'':'border-left-color:var(--line)')+'">'+
+        '<div class="k">'+esc(r.doc_kind.replace(/_/g,\' \'))+'</div>'+
+        '<div class="v">'+esc(r.label)+'</div>'+
+        '<div class="s mut">'+(over?('Expired '+Math.abs(r.days_left)+' days ago'):(r.days_left+' days left'))+' · expires '+dt(r.expiry_date)+'</div></div>';
+    }).join('') : '<div class="empty">No documents expiring in the next 60 days.</div>')+
+    '<h2 style="margin-top:20px">All tracked documents · '+rows.length+'</h2>'+
+    table([{t:'Document'},{t:'What'},{t:'Expires'},{t:'Days left',n:1}],
+      rows, r=>[esc(r.doc_kind.replace(/_/g,' ')),esc(r.label),dt(r.expiry_date),(r.days_left<0?'<span class="pill bad">'+r.days_left+'</span>':r.days_left)]);
+}catch(e){ errBox(e); } }
+
+const RENDER = {Overview:renderOverview,Trips:renderTrips,Fleet:renderFleet,Drivers:renderDrivers,Contractors:renderContractors,Custody:renderCustody,Collections:renderCollections,Cash:renderCash,Alerts:renderAlerts};
+
+function buildNav(){
+  const nav=document.getElementById('nav');
+  nav.innerHTML = TABS.map(t=>'<button data-t="'+t+'" class="'+(t===CURRENT?'on':'')+'">'+t+'</button>').join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{ CURRENT=b.dataset.t; buildNav(); RENDER[CURRENT](); });
+}
+
+// ---- auth ----
+async function showApp(session){
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('who').textContent = session.user.email;
+  buildNav(); RENDER[CURRENT]();
+}
+function showLogin(){ document.getElementById('app').style.display='none'; document.getElementById('login').style.display='flex'; }
+
+document.getElementById('loginForm').onsubmit = async (e)=>{
+  e.preventDefault();
+  const btn=document.getElementById('loginBtn'); const err=document.getElementById('loginErr');
+  err.textContent=''; btn.textContent='Signing in…'; btn.disabled=true;
+  const { data, error } = await sb.auth.signInWithPassword({ email:email.value.trim(), password:password.value });
+  btn.textContent='Sign in'; btn.disabled=false;
+  if(error){ err.textContent = error.message; return; }
+  showApp(data.session);
+};
+document.getElementById('signout').onclick = async ()=>{ await sb.auth.signOut(); showLogin(); };
+
+(async()=>{
+  if(SUPABASE_ANON_KEY.indexOf('__')===0){ document.getElementById('loginErr').textContent='App not configured yet (missing key).'; return; }
+  const { data } = await sb.auth.getSession();
+  if(data.session) showApp(data.session); else showLogin();
+})();
+</script>
+</body>
+</html>
