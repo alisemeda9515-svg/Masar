@@ -190,6 +190,7 @@ const dt=d=>d?String(d).slice(0,10):'-';
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 async function q(t,sel='*',o={}){ let x=sb.from(t).select(sel); if(o.order)x=x.order(o.order,{ascending:o.asc!==false}); const{data,error}=await x; if(error)throw error; return data||[]; }
 const sum=(rows,f,cur)=>rows.filter(r=>!cur||r.currency===cur).reduce((s,r)=>s+Number(f(r)||0),0);
+function collected(t){ var a=String(t.payment_status||'').toLowerCase(), b=String(t.contract_balance_status||'').toLowerCase(); return a==='paid'||b==='paid'||b==='collected'; }
 const mLabel=m=>{ const a=m.split('-'); return ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+a[1]]+' '+a[0].slice(2); };
 
 /* ---- option lists (match DB enums) ---- */
@@ -350,7 +351,7 @@ async function renderDashboard(){ setLoading(); try{
   const active=trips.filter(t=>!closedSet.includes(t.status));
   const completed=trips.filter(t=>t.status==='delivered');
   const own=trips.filter(t=>t.ownership==='own_fleet'), subc=trips.filter(t=>t.ownership!=='own_fleet');
-  const unpaid=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0);
+  const unpaid=trips.filter(t=>!collected(t)&&Number(t.contract_balance||0)>0);
   const neg=trips.filter(t=>Number(t.profit||0)<0);
   const custOut=cust.filter(c=>{const s=String(c.status||'').toLowerCase();return s!=='collected'&&s!=='settled';});
   const availTrucks=veh.filter(v=>String(v.status||'').toLowerCase()==='available').length;
@@ -445,7 +446,7 @@ async function renderContractors(){ setLoading(); try{ const cons=await q('contr
     table([{t:'Contractor'},{t:'Phone'},{t:'Trips',n:1},{t:'Billed',n:1},{t:'Profit',n:1},{t:''}],cons,c=>{const s=by[c.id]||{n:0,sell:0,prof:0};return[esc(c.name),esc(c.phone||'-'),s.n,money(s.sell,'USD'),money(s.prof,'USD'),actBtns(()=>contractorForm(c),()=>delRow('contractors',c.id,'contractor '+c.name))];}); }catch(e){ errBox(e); } }
 
 async function renderClients(){ setLoading(); try{ const cl=await q('clients','id,name,contact_person,phone,email,currency,payment_terms,tax_number,address,notes',{order:'name'}); const trips=await q('trips','client_id,selling_price,profit,payment_status,contract_balance,currency');
-  const by={}; trips.forEach(t=>{ if(!t.client_id)return;(by[t.client_id]=by[t.client_id]||{n:0,sell:0,prof:0,out:0});by[t.client_id].n++;by[t.client_id].sell+=Number(t.selling_price||0);by[t.client_id].prof+=Number(t.profit||0); if(t.payment_status!=='paid')by[t.client_id].out+=Number(t.contract_balance||0); });
+  const by={}; trips.forEach(t=>{ if(!t.client_id)return;(by[t.client_id]=by[t.client_id]||{n:0,sell:0,prof:0,out:0});by[t.client_id].n++;by[t.client_id].sell+=Number(t.selling_price||0);by[t.client_id].prof+=Number(t.profit||0); if(!collected(t))by[t.client_id].out+=Number(t.contract_balance||0); });
   view.innerHTML=toolbar('Clients',cl.length,'Add client',()=>clientForm())+
     table([{t:'Client'},{t:'Phone'},{t:'Trips',n:1},{t:'Sales',n:1},{t:'Profit',n:1},{t:'Outstanding',n:1},{t:''}],cl,c=>{const s=by[c.id]||{n:0,sell:0,prof:0,out:0};return[esc(c.name),esc(c.phone||'-'),s.n,money(s.sell,c.currency||'USD'),money(s.prof,c.currency||'USD'),money(s.out,c.currency||'USD'),actBtns(()=>clientForm(c),()=>delRow('clients',c.id,'client '+c.name))];}); }catch(e){ errBox(e); } }
 
@@ -605,7 +606,7 @@ async function renderReceivables(){ setLoading(); try{
   const trips=await q('trips','id,sheet_code,loading_date,currency,client_id,client_name,origin,destination,selling_price,profit,contract_balance,contract_balance_status,payment_status,status');
   const clients=await q('clients','id,name,currency,credit_limit');
   const cm=Object.fromEntries(clients.map(c=>[c.id,c]));
-  const open=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0);
+  const open=trips.filter(t=>!collected(t)&&Number(t.contract_balance||0)>0);
   const today=new Date(); const ageOf=t=>t.loading_date?Math.floor((today-new Date(t.loading_date))/86400000):0;
   const bucket=d=>d<=0?'Current':d<=30?'1-30':d<=60?'31-60':d<=90?'61-90':'90+';
   const curSum=cur=>sum(open,t=>t.contract_balance,cur);
@@ -715,7 +716,7 @@ function profDrill(i){ const r=(window.__profRows||[])[i]; if(!r)return; tripDri
 async function renderCashFlow(){ setLoading(); try{
   const trips=await q('trips','currency,contract_balance,payment_status,actual_cost,ownership,contractor_name');
   const S=BOOKS.bs;
-  const unpaid=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0);
+  const unpaid=trips.filter(t=>!collected(t)&&Number(t.contract_balance||0)>0);
   const owed=trips.filter(t=>t.ownership!=='own_fleet'&&t.contractor_name&&Number(t.actual_cost||0)>0);
   const arUSD=sum(unpaid,t=>t.contract_balance,'USD'),arEGP=sum(unpaid,t=>t.contract_balance,'EGP');
   const apUSD=sum(owed,t=>t.actual_cost,'USD'),apEGP=sum(owed,t=>t.actual_cost,'EGP');
@@ -754,7 +755,7 @@ async function renderInsights(){ setLoading(); try{
   const oRev=sum(own,t=>t.selling_price,'USD'),sRev=sum(sub,t=>t.selling_price,'USD');
   const om=oRev?sum(own,t=>t.profit,'USD')/oRev:0, sm=sRev?sum(sub,t=>t.profit,'USD')/sRev:0;
   if(own.length&&sub.length) ins.push({t:'Fleet mix',d:'Own-truck margin '+pct(om)+' vs subcontracted '+pct(sm)+(om>=sm?' - your own truck earns more per dollar':' - subcontracting earns more per dollar'),bad:0});
-  const today=new Date(); const overdue=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0&&t.loading_date&&(today-new Date(t.loading_date))/86400000>30);
+  const today=new Date(); const overdue=trips.filter(t=>!collected(t)&&Number(t.contract_balance||0)>0&&t.loading_date&&(today-new Date(t.loading_date))/86400000>30);
   if(overdue.length) ins.push({t:'Overdue receivables',d:overdue.length+' item(s) over 30 days, '+money(sum(overdue,t=>t.contract_balance,'USD'),'USD')+' outstanding',bad:1});
   view.innerHTML='<div class="tbar"><h2>Business insights &amp; export</h2><button class="btn-gold" onclick="exportTrips()">Export trips (CSV)</button></div>'+
     '<div class="note">Generated from your actual records - every figure traces to real data, nothing invented.</div>'+
