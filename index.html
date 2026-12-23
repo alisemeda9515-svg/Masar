@@ -135,7 +135,11 @@
   .modal-err{ color:var(--bad); font-size:13px; margin-top:12px; min-height:16px; }
   .modal-f{ display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
   /* invoice */
-  #invoiceView{ position:fixed; inset:0; background:#d9d7d1; z-index:90; overflow-y:auto; padding:22px 14px 60px; }
+  #invoiceView,#quoteView{ position:fixed; inset:0; background:#d9d7d1; z-index:90; overflow-y:auto; padding:22px 14px 60px; }
+  .qedit{ display:flex; flex-direction:column; gap:6px; margin-top:4px; }
+  .qedit .qrow{ display:grid; grid-template-columns:1.6fr .6fr 1fr 1fr; gap:8px; align-items:center; }
+  .qedit .qrow span{ font-size:12px; color:var(--muted,#7a7a7a); }
+  .qedit .qrow input{ width:100%; }
   .inv-actions{ max-width:840px; margin:0 auto 14px; display:flex; gap:10px; justify-content:flex-end; }
   .sheet{ max-width:840px; margin:0 auto; background:#fff; color:#15130f; border-radius:6px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.2); font-size:13px; }
   .ih{ background:#111110; color:#fff; padding:30px 34px; display:flex; justify-content:space-between; align-items:flex-start; }
@@ -153,7 +157,7 @@
   .inot{ margin-top:4px; } .inot li{ margin:5px 0 5px 18px; color:#444; }
   .isign{ display:flex; gap:40px; margin-top:34px; } .isign .col{ flex:1; border-top:1px solid #999; padding-top:6px; font-size:11px; color:#666; }
   .ifoot{ border-top:1px solid #eee; margin-top:22px; padding-top:12px; font-size:11px; color:#8c877d; display:flex; justify-content:space-between; }
-  @media print{ @page{ margin:0; } body{ background:#fff; } body *{ visibility:hidden; } #invoiceView, #invoiceView *{ visibility:visible; } #invoiceView{ position:absolute; inset:0; padding:0; background:#fff; } .inv-actions{ display:none; } .sheet{ box-shadow:none; max-width:100%; border-radius:0; } }
+  @media print{ @page{ margin:0; } body{ background:#fff; } body *{ visibility:hidden; } #invoiceView, #invoiceView *, #quoteView, #quoteView *{ visibility:visible; } #invoiceView,#quoteView{ position:absolute; inset:0; padding:0; background:#fff; } .inv-actions{ display:none; } .sheet{ box-shadow:none; max-width:100%; border-radius:0; } }
 </style>
 </head>
 <body>
@@ -228,9 +232,24 @@ const BOOKS={ asof:'latest recorded close', cur:'EGP',
 
 /* ---- company / bank (for invoices) ---- */
 const COMPANY={ name:'Masar - Transport & Logistics Services', addr:'17 El Ahram Street, Heliopolis, Cairo', phone:'01123704416',
+  taxreg:'213-288-774', taxoffice:'Heliopolis Second (Masr El Gedida Thani)', taxactivity:'4610 - Wholesale freight on contract basis',
   bank:{ name:"CIB - Commercial Int'l Bank", acct:'Masar', no:'100078237699', iban:'EG460010011700000100078237699', swift:'CIBEEGCX', branch:'Obour Building' } };
 const INV_TERMS='50% before loading . 50% before off-loading. Payable in cash, in US Dollars. The advance covers the cost of the trip.';
 const INV_NOTINC=['Customs clearance at origin and destination.','Border crossing fees and any import duties into Saudi Arabia / UAE.','VAT and any destination-country tax; official receipts; inspection charges.','Demurrage beyond the free time agreed: 1 day pick-up, 5 days Safaga, 3 days Duba, 1 day drop-off - thereafter USD 120 per day.'];
+const RATE_CARD=[
+ {d:'Dubai - UAE',c:'USD',ref:9300,dry:8900},
+ {d:'Muscat - Oman',c:'USD',ref:9800,dry:9500},
+ {d:'Bahrain',c:'USD',ref:8600,dry:8300,note:'Excluding the King Fahd Causeway receipt fee'},
+ {d:'Qatar',c:'USD',ref:8600,dry:8200},
+ {d:'Kuwait',c:'USD',ref:8000,dry:7800},
+ {d:'Jordan',c:'USD',ref:4600,dry:4300},
+ {d:'Jeddah - KSA',c:'SAR',ref:23400,dry:23400},
+ {d:'Riyadh - KSA',c:'SAR',ref:23900,dry:23900},
+ {d:'Dammam / Khobar - KSA',c:'SAR',ref:24400,dry:24400}
+];
+const QUOTE_INC="Inland haulage from the loading point, the Red Sea ferry crossing and transit charges, and Masar's border-crossing handling and transit permits along the route.";
+const QUOTE_NOTINC="Customs clearance at either end, VAT and any destination-country tax, official receipts, inspection charges, and demurrage beyond the free time shown below.";
+const QUOTE_TERMS=['Rates are quoted per truck as a full-load charter, up to 25 tonnes payload.','KSA rates are in Saudi Riyals (SAR); all other rates are in US Dollars (USD).',"The Bahrain rate does not include the King Fahd Causeway receipt fee, which is for the client's account.",'The required carrying temperature on refrigerated loads is to be confirmed by the client in writing before loading.','Rates are subject to increase or decrease according to market conditions.','Excluded: customs clearance at either end, VAT and any destination-country tax, official receipts, inspection charges, and fees arising from high-value invoices.','Hazardous cargo: any applicable ferry surcharge will be added accordingly.','Transit time is indicative and subject to ferry schedules, border congestion and clearance at both ends.'];
 
 function words(n){ n=Math.round(Math.abs(n));
   const a=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
@@ -250,8 +269,8 @@ const EXP=['fuel','tolls','loading','unloading','trip_expense','admin_expense','
 const ITEMS=[
   {g:'Overview'},{k:'Dashboard',ic:'\u25A6'},
   {g:'Operations'},{k:'Trips',ic:'\u25A3'},{k:'Routes',ic:'\u2197'},{k:'Fleet',ic:'\u25A4'},{k:'Drivers',ic:'\u25C9'},{k:'Contractors',ic:'\u25C8'},
-  {g:'Commercial'},{k:'Clients',ic:'\u25C6'},{k:'Invoices',ic:'\u25A7'},
-  {g:'Finance'},{k:'Finance',ic:'$'},{k:'Cash',ic:'\u25CE'},{k:'CashFlow',lbl:'Cash Flow',ic:'\u21C4'},{k:'Custody',ic:'\u25D0'},{k:'Collections',ic:'\u25B8'},{k:'Expenses',ic:'\u25BE'},
+  {g:'Commercial'},{k:'Clients',ic:'\u25C6'},{k:'Quotations',ic:'\u25F1'},{k:'Invoices',ic:'\u25A7'},
+  {g:'Finance'},{k:'Finance',ic:'$'},{k:'Cash',ic:'\u25CE'},{k:'CashFlow',lbl:'Cash Flow',ic:'\u21C4'},{k:'Custody',ic:'\u25D0'},{k:'Collections',lbl:'Payments',ic:'\u25B8'},{k:'Expenses',ic:'\u25BE'},{k:'Tax',lbl:'Tax & VAT',ic:'\u0025'},
   {g:'Receivables & Payables'},{k:'Receivables',lbl:'Receivables (AR)',ic:'\u2193'},{k:'Payables',lbl:'Payables (AP)',ic:'\u2191'},
   {g:'Accounting'},{k:'Accounts',lbl:'Chart of Accounts',ic:'\u2630'},{k:'Journal',ic:'\u2261'},{k:'TrialBalance',lbl:'Trial Balance',ic:'\u2696'},{k:'ProfitLoss',lbl:'Profit & Loss',ic:'\u03A3'},{k:'BalanceSheet',lbl:'Balance Sheet',ic:'\u25D1'},
   {g:'Analytics'},{k:'Profitability',ic:'\u25F0'},{k:'Insights',ic:'\u2726'},
@@ -505,14 +524,29 @@ async function renderFinance(){ setLoading(); try{
 async function renderCustody(){ setLoading(); try{ const rows=await q('custody','issued_date,amount,currency,status,driver_id',{order:'issued_date',asc:false}); const drv=await q('drivers','id,full_name'); const dm=Object.fromEntries(drv.map(d=>[d.id,d.full_name])); const out=sum(rows.filter(r=>String(r.status).toLowerCase()!=='collected'&&String(r.status).toLowerCase()!=='settled'),r=>r.amount);
   view.innerHTML='<h2>Driver custody . '+rows.length+'</h2><div class="grid g4" style="margin-bottom:14px"><div class="c rose"><div class="k">Outstanding custody</div><div class="v">'+money(out,'USD')+'</div><div class="s">not yet returned</div></div></div>'+table([{t:'Issued'},{t:'Driver'},{t:'Amount',n:1},{t:'Status'}],rows,r=>[dt(r.issued_date),esc(dm[r.driver_id]||'-'),money(r.amount,r.currency),statusPill(r.status)]); }catch(e){ errBox(e); } }
 async function renderCollections(){ setLoading(); try{ const rows=await q('trips','loading_date,client_name,currency,contract_balance,contract_balance_status,collected_from_loading,will_collect_before_offloading,will_receive_from_contractor,will_receive_status',{order:'loading_date',asc:false});
-  view.innerHTML='<h2>Collections . by stage</h2>'+table([{t:'Loaded'},{t:'Client'},{t:'Balance',n:1},{t:'At loading',n:1},{t:'Before offload',n:1},{t:'From contractor',n:1},{t:'Status'}],rows,r=>[dt(r.loading_date),esc(r.client_name||'-'),money(r.contract_balance,r.currency),money(r.collected_from_loading,r.currency),money(r.will_collect_before_offloading,r.currency),money(r.will_receive_from_contractor,r.currency),statusPill(r.will_receive_status||r.contract_balance_status)]); }catch(e){ errBox(e); } }
+  const isC=r=>{ var a=String(r.contract_balance_status||'').toLowerCase(), b=String(r.will_receive_status||'').toLowerCase(); return a==='paid'||a==='collected'||b==='paid'||b==='collected'; };
+  const outUSD=rows.filter(r=>!isC(r)&&(r.currency||'USD')==='USD').reduce((s,r)=>s+(Number(r.contract_balance)||0),0);
+  const outEGP=rows.filter(r=>!isC(r)&&r.currency==='EGP').reduce((s,r)=>s+(Number(r.contract_balance)||0),0);
+  const done=rows.filter(isC).length;
+  view.innerHTML='<h2>Payments &amp; collections</h2>'+
+    '<div class="grid g4" style="margin:12px 0 14px">'+card('mint','Fully collected',done+' of '+rows.length,'trips settled')+card(outUSD>0.5?'rose':'mint','Outstanding (USD)','$'+Math.round(outUSD).toLocaleString(),'still due')+(outEGP>0.5?card('cream','Outstanding (EGP)',Math.round(outEGP).toLocaleString()+' EGP','still due'):'')+'</div>'+
+    '<div class="note">Mirrors what is recorded in your Trips sheet - a trip is "due" until its balance is marked Collected there.</div>'+
+    table([{t:'Loaded'},{t:'Client'},{t:'Contract balance',n:1},{t:'At loading',n:1},{t:'Before offload',n:1},{t:'From contractor',n:1},{t:'Outstanding',n:1},{t:'Status'}],rows,r=>[dt(r.loading_date),esc(r.client_name||'-'),money(r.contract_balance,r.currency),money(r.collected_from_loading,r.currency),money(r.will_collect_before_offloading,r.currency),money(r.will_receive_from_contractor,r.currency),isC(r)?'<span class="pill ok">0</span>':money(r.contract_balance,r.currency),statusPill(r.will_receive_status||r.contract_balance_status)]); }catch(e){ errBox(e); } }
 async function renderCash(){ setLoading(); try{ const rows=await q('cash_transactions','txn_date,amount,amount_note,currency,status,notes,client_id,driver_id',{order:'txn_date',asc:false}); const cl=await q('clients','id,name'); const cm=Object.fromEntries(cl.map(c=>[c.id,c.name])); const drv=await q('drivers','id,full_name'); const dm=Object.fromEntries(drv.map(d=>[d.id,d.full_name])); const usd=sum(rows,r=>r.amount,'USD'),egp=sum(rows,r=>r.amount,'EGP');
   view.innerHTML='<h2>Cash collected . '+rows.length+'</h2><div class="grid g2" style="margin-bottom:14px"><div class="c mint"><div class="k">USD collected</div><div class="v">$'+Math.round(usd).toLocaleString()+'</div></div><div class="c cream"><div class="k">EGP collected</div><div class="v">'+Math.round(egp).toLocaleString()+' EGP</div></div></div>'+table([{t:'Date'},{t:'Client'},{t:'Driver'},{t:'Amount',n:1},{t:'Status'},{t:'Note'}],rows,r=>[dt(r.txn_date),esc(cm[r.client_id]||'-'),esc(dm[r.driver_id]||'-'),r.amount?money(r.amount,r.currency):esc(r.amount_note||'-'),statusPill(r.status),esc(r.notes||'-')]); }catch(e){ errBox(e); } }
-async function renderExpenses(){ setLoading(); try{ const rows=await q('financial_transactions','txn_date,txn_type,amount,currency,notes',{order:'txn_date',asc:false}); const exp=rows.filter(r=>EXP.includes(r.txn_type));
-  const head='<div class="band"><div class="k">Operating expenses</div><div class="s">Day-to-day expenses you log in the app. Your full classified expense list (fuel, maintenance, admin, CAPEX) lives in MASAR.xlsx and feeds the Finance statements.</div></div>';
-  if(!exp.length){ view.innerHTML='<h2>Expenses</h2>'+head; return; }
-  const usd=sum(exp,r=>r.amount,'USD'),egp=sum(exp,r=>r.amount,'EGP');
-  view.innerHTML='<h2>Expenses . '+exp.length+'</h2>'+head+'<div class="grid g2" style="margin:14px 0"><div class="c rose"><div class="k">USD expenses</div><div class="v">$'+Math.round(usd).toLocaleString()+'</div></div><div class="c cream"><div class="k">EGP expenses</div><div class="v">'+Math.round(egp).toLocaleString()+' EGP</div></div></div>'+table([{t:'Date'},{t:'Type'},{t:'Amount',n:1},{t:'Note'}],exp,r=>[dt(r.txn_date),esc(String(r.txn_type).replace(/_/g,' ')),money(r.amount,r.currency),esc(r.notes||'-')]); }catch(e){ errBox(e); } }
+function expClass(code){ const a=ACC.coa.find(x=>x.c===code); if(!a)return null; const cat=enCat(a.cat), grp=enGrp(a.g2); if(cat==='Cost of revenue'||grp==='Cost of revenue')return 'cost'; if(cat==='Expenses'||grp==='Expenses')return 'opex'; return null; }
+function renderExpenses(){ setLoading(); try{
+  if(!ACC.tb||!ACC.tb.length){ view.innerHTML='<h2>Expenses</h2>'+accNote()+'<div class="band"><div class="k">Waiting for the finance feed</div><div class="s">Expenses are read live from your books (MASAR.xlsx). They appear here once the 15-minute finance sync has run.</div></div>'; return; }
+  const items=ACC.tb.map(r=>({c:r.c,n:r.n,amt:(r.bdr||0)-(r.bcr||0),cls:expClass(r.c)})).filter(x=>x.cls&&Math.abs(x.amt)>0.5);
+  const cost=items.filter(x=>x.cls==='cost').sort((a,b)=>b.amt-a.amt), opex=items.filter(x=>x.cls==='opex').sort((a,b)=>b.amt-a.amt);
+  const tc=cost.reduce((s,x)=>s+x.amt,0), to=opex.reduce((s,x)=>s+x.amt,0);
+  const lnk=c=>'<a href="#" onclick="accLedger(\''+c+'\');return false" style="color:var(--gold);text-decoration:none">'+esc(c)+'</a>';
+  const sect=(title,arr,tot)=> arr.length?('<h2 style="margin-top:20px">'+title+' . '+egp(tot)+'</h2>'+table([{t:'Code'},{t:'Account'},{t:'Amount',n:1},{t:'Share',n:1}],arr,x=>[lnk(x.c),'<span dir="auto">'+esc(x.n)+'</span>',egp(x.amt),(tot?Math.round(x.amt/tot*100):0)+'%'])):'';
+  view.innerHTML='<h2>Expenses</h2>'+accNote()+
+    '<div class="grid g4" style="margin:12px 0 6px">'+card('rose','Cost of revenue',egp(tc),'direct trucking cost')+card('cream','Operating expenses',egp(to),'admin & general')+card('','Total expenses',egp(tc+to),'from your books')+'</div>'+
+    '<div class="note">Read live from your books (MASAR.xlsx). Click any account code to open its ledger.</div>'+
+    sect('Cost of revenue',cost,tc)+sect('Operating expenses',opex,to);
+}catch(e){ errBox(e); } }
 async function renderAlerts(){ setLoading(); try{ const rows=await q('v_expiring_documents','*'); rows.sort((a,b)=>a.days_left-b.days_left); const soon=rows.filter(r=>r.days_left<=60);
   view.innerHTML='<h2>Alerts</h2>'+(soon.length?soon.map(r=>{const over=r.days_left<0,bl=over?'var(--bad)':(r.days_left<=14?'var(--warn)':'var(--line)');return '<div class="band" style="border-left-color:'+bl+'"><div class="k">'+esc(r.doc_kind.replace(/_/g,' '))+'</div><div class="v">'+esc(r.label)+'</div><div class="s">'+(over?('Expired '+Math.abs(r.days_left)+' days ago'):(r.days_left+' days left'))+' . expires '+dt(r.expiry_date)+'</div></div>';}).join(''):'<div class="empty">No documents expiring in the next 60 days.</div>')+'<h2>All documents . '+rows.length+'</h2>'+table([{t:'Document'},{t:'What'},{t:'Expires'},{t:'Days left',n:1}],rows,r=>[esc(r.doc_kind.replace(/_/g,' ')),esc(r.label),dt(r.expiry_date),(r.days_left<0?'<span class="pill bad">'+r.days_left+'</span>':r.days_left)]); }catch(e){ errBox(e); } }
 
@@ -535,11 +569,12 @@ async function invoiceForm(pre,editId){ pre=pre||{}; let existing=null;
     '<div class="frow">'+fld('text','destination','Destination',d.destination||'Dubai, UAE')+fld('text','truck_type','Equipment',d.truck_type||'Dry box trailer')+'</div>'+
     '<div class="frow">'+fld('text','commodity','Commodity',d.commodity)+fld('text','routing','Routing',d.routing||'Egypt -> Safaga -> Duba -> Dubai')+'</div>'+
     '<div class="frow">'+fld('num','trips','No. of trips (qty)',d.trips||1)+fld('num','unit_price','Unit price (per trip)',d.unit_price)+'</div>'+
+    '<div class="frow">'+fld('num','vat_pct','VAT % (0 for zero-rated export freight)',d.vat_pct!=null?d.vat_pct:0)+'</div>'+
     fld('ta','payment_terms','Payment terms',d.payment_terms||INV_TERMS),
-    async fd=>{ const qty=Number(fd.trips||1),up=Number(fd.unit_price||0),amt=qty*up;
+    async fd=>{ const qty=Number(fd.trips||1),up=Number(fd.unit_price||0),amt=qty*up; const vp=Number(fd.vat_pct||0); const vat=amt*vp/100; const tot=amt+vat;
       fd.client_name=nameOf(CACHE.clients,fd.client_id,'name');
-      const invView={ invoice_no:fd.invoice_no, client_name:fd.client_name, issue_date:fd.issue_date, currency:fd.currency, total_amount:amt, destination:fd.destination, truck_type:fd.truck_type, commodity:fd.commodity, routing:fd.routing, trips:qty, unit_price:up, payment_terms:fd.payment_terms };
-      try{ const inv={ invoice_no:fd.invoice_no, client_id:fd.client_id||null, client_name:fd.client_name, issue_date:fd.issue_date, currency:fd.currency, subtotal:amt, total_amount:amt, payment_terms:fd.payment_terms, payment_status:'unpaid', notes:JSON.stringify({destination:fd.destination,truck_type:fd.truck_type,commodity:fd.commodity,routing:fd.routing,trips:qty,unit_price:up}) };
+      const invView={ invoice_no:fd.invoice_no, client_name:fd.client_name, issue_date:fd.issue_date, currency:fd.currency, subtotal:amt, vat_pct:vp, vat:vat, total_amount:tot, destination:fd.destination, truck_type:fd.truck_type, commodity:fd.commodity, routing:fd.routing, trips:qty, unit_price:up, payment_terms:fd.payment_terms };
+      try{ const inv={ invoice_no:fd.invoice_no, client_id:fd.client_id||null, client_name:fd.client_name, issue_date:fd.issue_date, currency:fd.currency, subtotal:amt, total_amount:tot, payment_terms:fd.payment_terms, payment_status:'unpaid', notes:JSON.stringify({destination:fd.destination,truck_type:fd.truck_type,commodity:fd.commodity,routing:fd.routing,trips:qty,unit_price:up,vat_pct:vp,vat:vat}) };
         let invId=editId;
         if(editId){ await sb.from('invoices').update(inv).eq('id',editId); }
         else { const r=await sb.from('invoices').insert(inv).select('id').single(); invId=r.data&&r.data.id; }
@@ -547,10 +582,10 @@ async function invoiceForm(pre,editId){ pre=pre||{}; let existing=null;
       }catch(e){}
       showInvoice(invView); }); }
 
-async function openInvoiceById(id){ try{ const rows=await q('invoices','*'); const r=rows.find(x=>x.id===id); if(!r)return; let m={}; try{ m=JSON.parse(r.notes||'{}'); }catch(e){} showInvoice({ invoice_no:r.invoice_no, client_name:r.client_name, issue_date:r.issue_date, currency:r.currency, total_amount:r.total_amount, destination:m.destination, truck_type:m.truck_type, commodity:m.commodity, routing:m.routing, trips:m.trips, unit_price:m.unit_price, payment_terms:r.payment_terms }); }catch(e){ alert('Could not open invoice: '+(e.message||e)); } }
+async function openInvoiceById(id){ try{ const rows=await q('invoices','*'); const r=rows.find(x=>x.id===id); if(!r)return; let m={}; try{ m=JSON.parse(r.notes||'{}'); }catch(e){} showInvoice({ invoice_no:r.invoice_no, client_name:r.client_name, issue_date:r.issue_date, currency:r.currency, subtotal:r.subtotal!=null?r.subtotal:r.total_amount, vat_pct:m.vat_pct, vat:m.vat, total_amount:r.total_amount, destination:m.destination, truck_type:m.truck_type, commodity:m.commodity, routing:m.routing, trips:m.trips, unit_price:m.unit_price, payment_terms:r.payment_terms }); }catch(e){ alert('Could not open invoice: '+(e.message||e)); } }
 
 function downloadInvoicePDF(no){ const el=document.querySelector('#invoiceView .sheet'); if(!el)return; if(window.html2pdf){ try{ window.html2pdf().set({margin:0,filename:'Masar-Invoice-'+(no||'')+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'pt',format:'a4',orientation:'portrait'}}).from(el).save(); return; }catch(e){} } window.print(); }
-function showInvoice(inv){ const cur=inv.currency||'USD'; const amt=Number(inv.total_amount||0); const bk=COMPANY.bank;
+function showInvoice(inv){ const cur=inv.currency||'USD'; const amt=Number(inv.subtotal!=null?inv.subtotal:inv.total_amount||0); const vatp=Number(inv.vat_pct||0); const vat=inv.vat!=null?Number(inv.vat):amt*vatp/100; const tot=Number(inv.total_amount!=null?inv.total_amount:amt+vat); const bk=COMPANY.bank;
   const html='<div class="inv-actions"><button class="btn-ghost" onclick="document.getElementById(\'invoiceView\').remove()">Close</button><button class="btn-ghost" onclick="window.print()">Print</button><button class="btn-gold" onclick="downloadInvoicePDF(\''+esc(String(inv.invoice_no||''))+'\')">Download PDF</button></div>'+
     '<div class="sheet"><div class="ih"><div><div class="ilogo">'+logoSVG('#ffffff')+'</div><div class="il-tag">Cross-Border Trucking . Egypt - Gulf</div></div><div class="ir"><div class="big">INVOICE</div><div class="sub">Transport & Logistics</div></div></div>'+
     '<div class="ipad">'+
@@ -558,12 +593,80 @@ function showInvoice(inv){ const cur=inv.currency||'USD'; const amt=Number(inv.t
       '<div class="isec">Shipment</div><div class="ikv"><div><div class="row"><span class="k">Equipment</span><b>'+esc(inv.truck_type||'Dry box trailer')+'</b></div><div class="row"><span class="k">Commodity</span><b>'+esc(inv.commodity||'-')+'</b></div></div><div><div class="row"><span class="k">Routing</span><b>'+esc(inv.routing||'-')+'</b></div><div class="row"><span class="k">Trips</span><b>'+esc(inv.trips||1)+' full load(s)</b></div></div></div>'+
       '<div class="isec">Charges</div><table class="icharge"><thead><tr><th>Description</th><th>Unit</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead><tbody><tr><td class="desc"><b>Cross-border trucking services - '+esc(inv.destination||'')+'</b><small>Full-load charter, '+esc((inv.truck_type||'dry box trailer').toLowerCase())+', door to door'+(inv.commodity?' . commodity: '+esc(inv.commodity):'')+'</small></td><td>Trip</td><td class="n">'+Number(inv.trips||1).toFixed(2)+'</td><td class="n">'+Number(inv.unit_price||0).toLocaleString('en-US',{minimumFractionDigits:2})+'</td><td class="n">'+amt.toLocaleString('en-US',{minimumFractionDigits:2})+'</td></tr></tbody></table>'+
       '<div class="ibottom"><div style="flex:1;min-width:250px"><div class="ibox"><b>Payment terms</b><div class="t">'+esc(inv.payment_terms||INV_TERMS)+'</div></div><div class="ibox" style="margin-top:12px"><b>Bank account</b><div class="t"><div class="row"><span class="k">Bank</span>'+esc(bk.name)+'</div><div class="row"><span class="k">Account</span>'+esc(bk.acct)+'</div><div class="row"><span class="k">Account no.</span>'+esc(bk.no)+'</div><div class="row"><span class="k">IBAN</span>'+esc(bk.iban)+'</div><div class="row"><span class="k">Swift</span>'+esc(bk.swift)+'</div><div class="row"><span class="k">Branch</span>'+esc(bk.branch)+'</div><div class="row"><span class="k">Currency</span>'+esc(cur)+'</div></div></div></div>'+
-      '<div class="itot"><div class="row"><span>Total charges</span><b>'+amt.toLocaleString('en-US',{minimumFractionDigits:2})+'</b></div><div class="row"><span>VAT</span><b>-</b></div><div class="due"><span>TOTAL DUE</span><span class="amt">'+esc(cur)+' '+amt.toLocaleString('en-US',{minimumFractionDigits:2})+'</span></div><div class="iwords"><div class="lab">Amount in words</div><div>'+esc(amountWords(amt,cur))+'</div></div></div></div>'+
+      '<div class="itot"><div class="row"><span>Total charges</span><b>'+amt.toLocaleString('en-US',{minimumFractionDigits:2})+'</b></div><div class="row"><span>VAT'+(vatp?' ('+vatp+'%)':'')+'</span><b>'+(vatp?vat.toLocaleString('en-US',{minimumFractionDigits:2}):'-')+'</b></div><div class="due"><span>TOTAL DUE</span><span class="amt">'+esc(cur)+' '+tot.toLocaleString('en-US',{minimumFractionDigits:2})+'</span></div><div class="iwords"><div class="lab">Amount in words</div><div>'+esc(amountWords(tot,cur))+'</div></div></div></div>'+
       '<div class="isec" style="margin-top:22px">Not included</div><ul class="inot">'+INV_NOTINC.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
       '<div class="isign"><div class="col"><b>'+esc(COMPANY.name)+'</b><br>For and on behalf of Masar</div><div class="col">Received & acknowledged - name, signature & date</div></div>'+
-      '<div class="ifoot"><span>'+esc(COMPANY.name.replace(' - Transport & Logistics Services',''))+' . '+esc(COMPANY.addr)+' . '+esc(COMPANY.phone)+'</span><span>Page 1 of 1</span></div>'+
+      '<div class="ifoot"><span>'+esc(COMPANY.name.replace(' - Transport & Logistics Services',''))+' . '+esc(COMPANY.addr)+' . '+esc(COMPANY.phone)+' . Tax Reg. '+esc(COMPANY.taxreg)+'</span><span>Page 1 of 1</span></div>'+
     '</div></div>';
   const v=document.createElement('div'); v.id='invoiceView'; v.innerHTML=html; document.body.appendChild(v);
+}
+
+/* ---------------- tax & vat ---------------- */
+async function renderTax(){ setLoading(); try{
+  const books=ACC.tb&&ACC.tb.length;
+  let invVat=0, invCur='USD'; try{ const invs=await q('invoices','currency,notes'); invs.forEach(x=>{ try{ const m=JSON.parse(x.notes||'{}'); if(m.vat){ invVat+=Number(m.vat)||0; invCur=x.currency||invCur; } }catch(e){} }); }catch(e){}
+  const bal=r=>(r.bcr||0)-(r.bdr||0);
+  const taxRows=books?ACC.tb.filter(r=>String(r.n).indexOf('\u0636\u0631\u064a\u0628')>=0):[];
+  const vatRows=taxRows.filter(r=>String(r.n).indexOf('\u0627\u0644\u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u0636\u0627\u0641\u0629')>=0);
+  const incRows=taxRows.filter(r=>String(r.n).indexOf('\u0627\u0644\u062f\u062e\u0644')>=0);
+  const vatNet=vatRows.reduce((s,r)=>s+bal(r),0), incNet=incRows.reduce((s,r)=>s+bal(r),0);
+  const lnk=c=>'<a href="#" onclick="accLedger(\''+c+'\');return false" style="color:var(--gold);text-decoration:none">'+esc(c)+'</a>';
+  const info='<div class="grid g4" style="margin:12px 0 10px">'+
+    '<div class="c"><div class="k">Tax Reg. No.</div><div class="v">'+esc(COMPANY.taxreg)+'</div><div class="s">'+esc(COMPANY.taxoffice)+'</div></div>'+
+    '<div class="c"><div class="k">Activity code</div><div class="v">4610</div><div class="s">freight on contract basis</div></div>'+
+    card(vatNet>=0?'cream':'mint','VAT position',egp(Math.abs(vatNet)),vatNet>=0?'payable to ETA':'recoverable')+
+    card('','Income tax provision',egp(Math.abs(incNet)),'from your books')+'</div>';
+  const band='<div class="band"><div class="k">How VAT works for your freight</div><div class="s">International cross-border transport (export freight) is zero-rated / out of scope for Egyptian VAT, so your Gulf and KSA invoices normally carry 0% VAT. Any domestic Egyptian leg is standard-rated. Set the VAT % on any invoice in the Invoices tab and it prints on the client PDF.'+(invVat>0?' So far you have charged '+money(invVat,invCur)+' VAT on app invoices.':'')+'</div></div>';
+  let body; if(!books){ body='<div class="band"><div class="k">Waiting for the finance feed</div><div class="s">Tax account balances are read live from your books (MASAR.xlsx).</div></div>'; }
+  else if(!taxRows.length){ body='<div class="note">No tax accounts carry a balance in your books yet - this view fills in automatically when VAT or income tax is posted.</div>'; }
+  else { body='<h2 style="margin-top:18px">Tax accounts . from your books</h2>'+table([{t:'Code'},{t:'Account'},{t:'Balance Dr',n:1},{t:'Balance Cr',n:1}],taxRows,r=>[lnk(r.c),'<span dir="auto">'+esc(r.n)+'</span>',r.bdr?egp(r.bdr):'-',r.bcr?egp(r.bcr):'-']); }
+  view.innerHTML='<h2>Tax &amp; VAT</h2>'+accNote()+info+band+body;
+}catch(e){ errBox(e); } }
+
+/* ---------------- quotations ---------------- */
+async function nextQuoteNo(){ const yr=new Date().getFullYear(); try{ const rows=await q('quotations','quote_no'); let mx=1200; rows.forEach(r=>{ const m=String(r.quote_no||'').match(/(\d+)\s*$/); if(m)mx=Math.max(mx,parseInt(m[1])); }); return 'MSR-'+yr+'-'+String(mx+1).padStart(4,'0'); }catch(e){ return 'MSR-'+yr+'-1215'; } }
+async function renderQuotations(){ setLoading(); try{ let rows=[]; try{ rows=await q('quotations','id,quote_no,client_name,issue_date,valid_days,loading_point',{order:'issue_date',asc:false}); }catch(e){ rows=[]; }
+  view.innerHTML=toolbar('Quotations',rows.length,'New quotation',()=>quoteForm())+
+    '<div class="note">Generate a branded rate-card quotation to send a client as a PDF. Your standard Egypt-to-Gulf rate card is pre-filled - edit any rate before you send.</div>'+
+    (rows.length?table([{t:'Quote no.'},{t:'Client'},{t:'Date'},{t:'Loading'},{t:'Valid'},{t:''}],rows,r=>[esc(r.quote_no||'-'),esc(r.client_name||'-'),dt(r.issue_date),esc(r.loading_point||'Egypt'),(r.valid_days||15)+' days',actBtns(()=>quoteForm(r.id),()=>delRow('quotations',r.id,'quotation '+(r.quote_no||'')),{label:'View',fn:()=>openQuoteById(r.id)})]):'<div class="band"><div class="k">No quotations yet</div><div class="s">Create one here - it produces a PDF that matches your Levant / Blue Bell quotation format.</div></div>');
+}catch(e){ errBox(e); } }
+function quoteRatesEditor(rates){ return '<label>Rates - edit any value (Refrigerated / Dry box)</label><div class="qedit">'+rates.map((r,i)=>'<div class="qrow"><span>'+esc(r.d)+'</span><span>'+esc(r.c)+'</span><input name="ref_'+i+'" type="number" step="any" value="'+r.ref+'"><input name="dry_'+i+'" type="number" step="any" value="'+r.dry+'"></div>').join('')+'</div>'; }
+async function quoteForm(editId){ let existing=null; if(editId){ try{ const rows=await q('quotations','*'); existing=rows.find(x=>x.id===editId); }catch(e){} }
+  const d=existing||{}; let m={}; try{ m=existing&&existing.notes?JSON.parse(existing.notes):{}; }catch(e){}
+  const rates=(m.rates&&m.rates.length)?m.rates:RATE_CARD.map(r=>({d:r.d,c:r.c,ref:r.ref,dry:r.dry,note:r.note}));
+  const no=existing?existing.quote_no:await nextQuoteNo();
+  openForm(existing?'Edit quotation':'New quotation',
+    '<div class="frow">'+fld('text','quote_no','Quotation no.',no)+fld('date','issue_date','Date',d.issue_date||new Date().toISOString().slice(0,10))+'</div>'+
+    '<div class="frow">'+fld('sel','client_id','Client',d.client_id,[{v:'',l:'- select -'}].concat((CACHE.clients||[]).map(c=>({v:c.id,l:c.name}))))+fld('text','loading_point','Loading point',d.loading_point||'Egypt')+'</div>'+
+    '<div class="frow">'+fld('text','equipment','Equipment',m.equipment||'Refrigerated & dry box trailers')+fld('text','destinations','Destinations',m.destinations||'Gulf . KSA . Jordan')+'</div>'+
+    '<div class="frow">'+fld('num','valid_days','Valid for (days)',d.valid_days||15)+fld('text','client_name_free','Client name (if not in list)',m.client_free||'')+'</div>'+
+    quoteRatesEditor(rates),
+    async fd=>{ const cn=nameOf(CACHE.clients,fd.client_id,'name')||fd.client_name_free||'Client'; const outRates=rates.map((r,i)=>({d:r.d,c:r.c,ref:Number(fd['ref_'+i]||r.ref),dry:Number(fd['dry_'+i]||r.dry),note:r.note}));
+      const notes=JSON.stringify({equipment:fd.equipment,destinations:fd.destinations,client_free:fd.client_name_free,rates:outRates});
+      const qv={ quote_no:fd.quote_no, client_name:cn, issue_date:fd.issue_date, valid_days:Number(fd.valid_days||15), loading_point:fd.loading_point, equipment:fd.equipment, destinations:fd.destinations, rates:outRates };
+      try{ const row={ quote_no:fd.quote_no, client_id:fd.client_id||null, client_name:cn, issue_date:fd.issue_date, valid_days:Number(fd.valid_days||15), loading_point:fd.loading_point, notes:notes };
+        if(editId){ await sb.from('quotations').update(row).eq('id',editId); } else { await sb.from('quotations').insert(row); }
+      }catch(e){}
+      showQuote(qv); }); }
+async function openQuoteById(id){ try{ const rows=await q('quotations','*'); const r=rows.find(x=>x.id===id); if(!r)return; let m={}; try{ m=JSON.parse(r.notes||'{}'); }catch(e){} showQuote({ quote_no:r.quote_no, client_name:r.client_name, issue_date:r.issue_date, valid_days:r.valid_days, loading_point:r.loading_point, equipment:m.equipment, destinations:m.destinations, rates:(m.rates&&m.rates.length)?m.rates:RATE_CARD }); }catch(e){ alert('Could not open quotation: '+(e.message||e)); } }
+function downloadQuotePDF(no){ const el=document.querySelector('#quoteView .sheet'); if(!el)return; if(window.html2pdf){ try{ window.html2pdf().set({margin:0,filename:'Masar-Quotation-'+(no||'')+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'pt',format:'a4',orientation:'portrait'}}).from(el).save(); return; }catch(e){} } window.print(); }
+function showQuote(qd){ const rates=qd.rates||RATE_CARD; const vd=qd.valid_days||15;
+  const ratesRows=rates.map(r=>'<tr><td class="desc"><b>'+esc(r.d)+'</b>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</td><td>'+esc(r.c)+'</td><td class="n">'+Number(r.ref).toLocaleString()+'</td><td class="n">'+Number(r.dry).toLocaleString()+'</td></tr>').join('');
+  const terms=QUOTE_TERMS.map(x=>'<li>'+esc(x)+'</li>').join('');
+  const html='<div class="inv-actions"><button class="btn-ghost" onclick="document.getElementById(\'quoteView\').remove()">Close</button><button class="btn-ghost" onclick="window.print()">Print</button><button class="btn-gold" onclick="downloadQuotePDF(\''+esc(String(qd.quote_no||''))+'\')">Download PDF</button></div>'+
+    '<div class="sheet"><div class="ih"><div><div class="ilogo">'+logoSVG('#ffffff')+'</div><div class="il-tag">Cross-Border Trucking . Egypt - Gulf</div></div><div class="ir"><div class="big">QUOTATION</div><div class="sub">Inland Freight Rates</div></div></div>'+
+    '<div class="ipad">'+
+      '<div class="imeta"><div><div class="lab">Quotation no.</div><div class="val">'+esc(qd.quote_no||'-')+'</div></div><div><div class="lab">Date</div><div class="val">'+esc(dt(qd.issue_date))+'</div></div><div><div class="lab">Client</div><div class="val">'+esc(qd.client_name||'-')+'</div></div><div><div class="lab">Loading</div><div class="val">'+esc(qd.loading_point||'Egypt')+'</div></div></div>'+
+      '<div class="isec">Shipment</div><div class="ikv"><div><div class="row"><span class="k">Equipment</span><b>'+esc(qd.equipment||'Refrigerated & dry box trailers')+'</b></div><div class="row"><span class="k">Loading point</span><b>'+esc(qd.loading_point||'Egypt')+'</b></div><div class="row"><span class="k">Basis</span><b>Full-load charter, per truck</b></div></div><div><div class="row"><span class="k">Destinations</span><b>'+esc(qd.destinations||'Gulf . KSA . Jordan')+'</b></div><div class="row"><span class="k">Dimensions</span><b>13.60 x 2.45 x 2.55 m</b></div><div class="row"><span class="k">Payload</span><b>25 tonnes</b></div></div></div>'+
+      '<div class="isec">Rates - loading: '+esc(qd.loading_point||'Egypt')+'</div><table class="icharge"><thead><tr><th>Destination</th><th>Currency</th><th class="n">Refrigerated</th><th class="n">Dry box</th></tr></thead><tbody>'+ratesRows+'</tbody></table>'+
+      '<div class="ibottom"><div style="flex:1;min-width:230px"><div class="ibox"><b>What the rate includes</b><div class="t">'+esc(QUOTE_INC)+'</div></div></div><div style="flex:1;min-width:230px"><div class="ibox"><b>Not included</b><div class="t">'+esc(QUOTE_NOTINC)+'</div></div></div></div>'+
+      '<div class="isec" style="margin-top:20px">Free time, demurrage &amp; payment</div><div class="ikv"><div><div class="row"><span class="k">Free time - Safaga</span><b>5 days</b></div><div class="row"><span class="k">Free time - Duba</span><b>5 days</b></div><div class="row"><span class="k">After free time</span><b>USD 120 / day</b></div></div><div><div class="ibox"><b>Payment terms</b><div class="t">50% before loading . 50% before off-loading. The advance covers the cost of the trip.</div></div></div></div>'+
+      '<div class="isec" style="margin-top:20px">Terms &amp; conditions</div><ul class="inot">'+terms+'</ul>'+
+      '<div class="band" style="margin-top:12px"><div class="s">This quotation is valid for '+vd+' days from the date of issue and is subject to equipment availability at the time of booking.</div></div>'+
+      '<div class="isign"><div class="col"><b>For and on behalf of Masar</b><br>Name, signature &amp; date</div><div class="col">Client acceptance - name, signature &amp; date</div></div>'+
+      '<div class="ifoot"><span>'+esc(COMPANY.name.replace(' - Transport & Logistics Services',''))+' . '+esc(COMPANY.addr)+' . '+esc(COMPANY.phone)+' . Tax Reg. '+esc(COMPANY.taxreg)+'</span><span>Page 1 of 1</span></div>'+
+    '</div></div>';
+  const v=document.createElement('div'); v.id='quoteView'; v.innerHTML=html; document.body.appendChild(v);
 }
 
 /* ---------------- shell ---------------- */
@@ -782,9 +885,9 @@ async function renderInsights(){ setLoading(); try{
     '<div class="band" style="margin-top:8px"><div class="k">Exports</div><div class="s">Trips export to CSV (opens in Excel) above. Any statement (P&amp;L, Balance Sheet, invoice) can be saved as PDF with your browser\'s Print. Trial-balance CSV: <button class="ib" onclick="exportTB()">download</button></div></div>';
 }catch(e){ errBox(e); } }
 
-const RENDER={Dashboard:renderDashboard,Finance:renderFinance,Trips:renderTrips,Fleet:renderFleet,Drivers:renderDrivers,Contractors:renderContractors,Clients:renderClients,Invoices:renderInvoices,Custody:renderCustody,Collections:renderCollections,Cash:renderCash,Expenses:renderExpenses,Alerts:renderAlerts,Accounts:renderCOA,Journal:renderJournal,TrialBalance:renderTB,ProfitLoss:renderPL,BalanceSheet:renderBS,Receivables:renderReceivables,Payables:renderPayables,Routes:renderRoutes,Profitability:renderProfitability,CashFlow:renderCashFlow,Insights:renderInsights};
+const RENDER={Dashboard:renderDashboard,Finance:renderFinance,Trips:renderTrips,Fleet:renderFleet,Drivers:renderDrivers,Contractors:renderContractors,Clients:renderClients,Invoices:renderInvoices,Custody:renderCustody,Collections:renderCollections,Cash:renderCash,Expenses:renderExpenses,Tax:renderTax,Quotations:renderQuotations,Alerts:renderAlerts,Accounts:renderCOA,Journal:renderJournal,TrialBalance:renderTB,ProfitLoss:renderPL,BalanceSheet:renderBS,Receivables:renderReceivables,Payables:renderPayables,Routes:renderRoutes,Profitability:renderProfitability,CashFlow:renderCashFlow,Insights:renderInsights};
 function closeSide(){ document.getElementById('aside').classList.remove('open'); document.getElementById('backdrop').classList.remove('show'); }
-const PMETA={Trips:{t:'Trips',s:'Every shipment, cost and profit',g:'Operations'},Routes:{t:'Routes',s:'Profitability by lane',g:'Operations'},Fleet:{t:'Fleet',s:'Your trucks and documents',g:'Operations'},Drivers:{t:'Drivers',s:'Drivers and licences',g:'Operations'},Contractors:{t:'Contractors',s:'Subcontractors and balances',g:'Operations'},Clients:{t:'Clients',s:'Who you serve and what they owe',g:'Commercial'},Invoices:{t:'Invoices',s:'Create and send client invoices',g:'Commercial'},Finance:{t:'Finance',s:'Operational and company financials',g:'Finance'},Cash:{t:'Cash',s:'Cash collected',g:'Finance'},CashFlow:{t:'Cash flow',s:'Liquidity and projections',g:'Finance'},Custody:{t:'Driver custody',s:'Advances out and settled',g:'Finance'},Collections:{t:'Collections',s:'Payment stages',g:'Finance'},Expenses:{t:'Expenses',s:'Operating costs',g:'Finance'},Receivables:{t:'Receivables',s:'Money owed by clients, aged',g:'RP'},Payables:{t:'Payables',s:'Money owed to contractors',g:'RP'},Accounts:{t:'Chart of accounts',s:'From your books',g:'Accounting'},Journal:{t:'General journal',s:'Every entry, from your books',g:'Accounting'},TrialBalance:{t:'Trial balance',s:'Balances per account',g:'Accounting'},ProfitLoss:{t:'Profit & Loss',s:'Income statement',g:'Accounting'},BalanceSheet:{t:'Balance sheet',s:'Financial position',g:'Accounting'},Profitability:{t:'Profitability',s:'Margin by client, route and truck',g:'Analytics'},Insights:{t:'Business insights',s:'What the data is telling you',g:'Analytics'},Alerts:{t:'Alerts',s:'Expiries, overdue and risks',g:'System'}};
+const PMETA={Trips:{t:'Trips',s:'Every shipment, cost and profit',g:'Operations'},Routes:{t:'Routes',s:'Profitability by lane',g:'Operations'},Fleet:{t:'Fleet',s:'Your trucks and documents',g:'Operations'},Drivers:{t:'Drivers',s:'Drivers and licences',g:'Operations'},Contractors:{t:'Contractors',s:'Subcontractors and balances',g:'Operations'},Clients:{t:'Clients',s:'Who you serve and what they owe',g:'Commercial'},Quotations:{t:'Quotations',s:'Rate cards and freight quotes for clients',g:'Commercial'},Invoices:{t:'Invoices',s:'Create and send client invoices',g:'Commercial'},Finance:{t:'Finance',s:'Operational and company financials',g:'Finance'},Cash:{t:'Cash',s:'Cash collected',g:'Finance'},CashFlow:{t:'Cash flow',s:'Liquidity and projections',g:'Finance'},Custody:{t:'Driver custody',s:'Advances out and settled',g:'Finance'},Collections:{t:'Payments & collections',s:'What has been collected and what is still due',g:'Finance'},Expenses:{t:'Expenses',s:'Operating costs and cost of revenue, from your books',g:'Finance'},Tax:{t:'Tax & VAT',s:'VAT and income-tax position, from your books',g:'Finance'},Receivables:{t:'Receivables',s:'Money owed by clients, aged',g:'RP'},Payables:{t:'Payables',s:'Money owed to contractors',g:'RP'},Accounts:{t:'Chart of accounts',s:'From your books',g:'Accounting'},Journal:{t:'General journal',s:'Every entry, from your books',g:'Accounting'},TrialBalance:{t:'Trial balance',s:'Balances per account',g:'Accounting'},ProfitLoss:{t:'Profit & Loss',s:'Income statement',g:'Accounting'},BalanceSheet:{t:'Balance sheet',s:'Financial position',g:'Accounting'},Profitability:{t:'Profitability',s:'Margin by client, route and truck',g:'Analytics'},Insights:{t:'Business insights',s:'What the data is telling you',g:'Analytics'},Alerts:{t:'Alerts',s:'Expiries, overdue and risks',g:'System'}};
 const GDARK={Operations:1,Finance:1,Accounting:1,System:1};
 const GICON={Operations:'\u25A3',Commercial:'\u25C6',Finance:'$',RP:'\u2195',Accounting:'\u2630',Analytics:'\u25F0',System:'!'};
 function setHeader(key){ const ph=document.getElementById('pagehead'); if(!ph)return; const m=PMETA[key]; if(key==='Dashboard'||!m){ ph.innerHTML=''; return; } const dark=!!GDARK[m.g]; ph.innerHTML='<div class="phead '+(dark?'dark':'light')+'"><div class="pbar"></div><div><div class="pt">'+esc(m.t)+'</div><div class="ps">'+esc(m.s)+'</div></div><div class="pic">'+(GICON[m.g]||'')+'</div></div>'; }
