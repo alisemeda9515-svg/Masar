@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masar — Cross-Border Trucking · Egypt to the Gulf</title>
+<meta name="claude:search" content="Public marketing website for Masar, an asset-owned cross-border trucking company moving full truckloads between Egypt, Saudi Arabia and the Gulf. A dark, gold-accented one-page site with hero, company intro, advantages, services, coverage map, fleet stats, shipment process, sectors and a request-a-quote contact form. A corporate logistics landing page.">
+<meta name="description" content="Masar is an asset-owned cross-border trucking company moving full loads between Egypt, Saudi Arabia and the Gulf. Our trucks, our drivers, one accountability from loading to delivery.">
+<meta property="og:title" content="Masar — Cross-Border Trucking">
+<meta property="og:description" content="Own fleet. Egypt to the Gulf. Asset-owned cross-border trucking with border handling in-house and every load quoted in writing.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0B; --surface:#161616; --surface2:#1c1c1c; --silver:#A8A8A8;
+    --paper:#F6F5F3; --white:#fff; --gold:#C0A37B; --dgold:#7A6039;
+    --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.05);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--ink); color:var(--paper); font-family:'Lato',system-ui,Arial,sans-serif; font-weight:300; line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  h1,h2,h3,.serif{font-family:'Playfair Display',Georgia,serif;}
+  a{color:inherit; text-decoration:none;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 28px;}
+  .eyebrow{font-size:12px; letter-spacing:.28em; text-transform:uppercase; color:var(--gold); font-weight:700; margin-bottom:22px;}
+  .muted{color:var(--silver);}
+  section{position:relative;}
+  .sec-pad{padding:104px 0;}
+  .snum{font-size:12px; letter-spacing:.26em; text-transform:uppercase; color:var(--dgold); font-weight:700;}
+
+  /* header */
+  header{position:fixed; top:0; left:0; right:0; z-index:50; transition:background .3s,border-color .3s,backdrop-filter .3s; border-bottom:1px solid transparent;}
+  header.scrolled{background:rgba(11,11,11,.85); backdrop-filter:blur(14px); border-bottom:1px solid var(--line);}
+  .nav{display:flex; align-items:center; justify-content:space-between; height:74px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand svg{height:30px; width:auto; display:block;}
+  .nlinks{display:flex; align-items:center; gap:30px;}
+  .nlinks a{font-size:13.5px; letter-spacing:.04em; color:var(--silver); transition:color .2s;}
+  .nlinks a:hover{color:var(--white);}
+  .btn{display:inline-flex; align-items:center; gap:8px; font-family:'Lato'; font-weight:700; font-size:13.5px; letter-spacing:.03em; padding:12px 22px; border-radius:2px; cursor:pointer; border:1px solid transparent; transition:transform .15s,background .2s,color .2s,border-color .2s;}
+  .btn:active{transform:scale(.97);}
+  .btn-gold{background:var(--gold); color:#171206;}
+  .btn-gold:hover{background:#cbb08c;}
+  .btn-ghost{border-color:var(--line); color:var(--paper);}
+  .btn-ghost:hover{border-color:var(--gold); color:var(--gold);}
+  .burger{display:none; flex-direction:column; gap:5px; background:none; border:0; cursor:pointer; padding:8px;}
+  .burger span{width:22px; height:2px; background:var(--paper); transition:.25s;}
+
+  /* hero */
+  .hero{min-height:100svh; display:flex; align-items:center; position:relative; padding-top:74px; overflow:hidden;}
+  .chev{position:absolute; top:0; right:-6%; height:100%; width:60%; pointer-events:none; opacity:.9;}
+  .hero-grad{position:absolute; inset:0; background:radial-gradient(120% 90% at 85% 50%,rgba(192,163,123,.08),transparent 60%);}
+  .hero-inner{position:relative; z-index:2; max-width:760px;}
+  .hero h1{font-size:clamp(42px,7vw,86px); line-height:1.02; font-weight:600; letter-spacing:-.01em;}
+  .hero h1 .g{color:var(--gold);}
+  .hero p.lead{font-size:clamp(17px,2.2vw,21px); color:var(--silver); margin:26px 0 36px; max-width:560px; font-weight:300;}
+  .hero-cta{display:flex; gap:14px; flex-wrap:wrap;}
+  .hero-stats{display:flex; gap:44px; margin-top:64px; flex-wrap:wrap;}
+  .hero-stats .st b{font-family:'Playfair Display'; font-size:34px; color:var(--white); font-weight:600; display:block;}
+  .hero-stats .st span{font-size:11.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--silver);}
+
+  /* generic heading block */
+  .hblock{max-width:640px; margin-bottom:54px;}
+  .hblock h2{font-size:clamp(32px,4.4vw,52px); font-weight:600; line-height:1.06; margin-top:16px; letter-spacing:-.01em;}
+  .hblock p{color:var(--silver); margin-top:18px; font-size:16.5px;}
+
+  /* who we are */
+  .who{display:grid; grid-template-columns:1.5fr 1fr; gap:60px; align-items:start;}
+  .who .body p{color:var(--silver); font-size:17px; margin-bottom:18px; max-width:620px;}
+  .facts{border-top:1px solid var(--line);}
+  .facts .f{padding:18px 0; border-bottom:1px solid var(--line);}
+  .facts .f .k{font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); font-weight:700;}
+  .facts .f .v{font-family:'Playfair Display'; font-size:20px; margin-top:5px; color:var(--white);}
+
+  /* grids */
+  .g2{display:grid; grid-template-columns:1fr 1fr; gap:22px;}
+  .g3{display:grid; grid-template-columns:repeat(3,1fr); gap:22px;}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:34px 30px; transition:border-color .25s,transform .25s,background .25s;}
+  .card:hover{border-color:rgba(192,163,123,.4); transform:translateY(-3px); background:var(--surface2);}
+  .card .cn{font-family:'Playfair Display'; font-size:22px; color:var(--gold); font-weight:600;}
+  .card h3{font-size:21px; font-weight:600; margin:14px 0 10px;}
+  .card p{color:var(--silver); font-size:15px;}
+
+  /* services split */
+  .svc{display:grid; grid-template-columns:1.3fr 1fr; gap:56px; align-items:center;}
+  .svlist .sv{padding:22px 0 22px 22px; border-left:2px solid var(--dgold); border-bottom:1px solid var(--line2);}
+  .svlist .sv:first-child{padding-top:0;}
+  .svlist .sv h3{font-family:'Playfair Display'; font-size:22px; font-weight:600;}
+  .svlist .sv p{color:var(--silver); font-size:15px; margin-top:6px;}
+  .quote-box{background:linear-gradient(160deg,#1a1710,#141414); border:1px solid rgba(192,163,123,.28); border-radius:6px; padding:40px 34px;}
+  .quote-box h3{font-family:'Playfair Display'; font-size:30px; font-weight:600; line-height:1.15;}
+  .quote-box p{color:var(--silver); margin-top:18px; font-size:15.5px;}
+
+  /* coverage */
+  .corridor{display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-bottom:44px;}
+  .node .dot{width:16px; height:16px; border-radius:50%; background:var(--gold); position:relative; margin-bottom:26px;}
+  .node:not(:last-child) .dot:after{content:""; position:absolute; left:16px; top:7px; width:calc(100% + 24px); height:1px; background:linear-gradient(90deg,var(--dgold),transparent);}
+  .node h3{font-family:'Playfair Display'; font-size:23px; font-weight:600;}
+  .node p{color:var(--silver); font-size:15px; margin-top:8px;}
+
+  /* fleet stats */
+  .fleet{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:56px 44px;}
+  .fstats{display:grid; grid-template-columns:repeat(3,1fr); gap:30px; margin-bottom:44px;}
+  .fstats .big{font-family:'Playfair Display'; font-size:clamp(48px,8vw,82px); color:var(--gold); font-weight:700; line-height:1;}
+  .fstats .lab{font-size:11.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--silver); margin-top:12px;}
+  .fleet-foot{display:grid; grid-template-columns:1.4fr 1fr; gap:40px; align-items:center; border-top:1px solid var(--line); padding-top:36px;}
+  .fleet-foot p{color:var(--silver); font-size:16px;}
+  .owned{border:1px solid rgba(192,163,123,.3); border-radius:5px; padding:26px;}
+  .owned b{font-family:'Playfair Display'; color:var(--gold); font-size:20px; font-weight:600;}
+  .owned span{display:block; color:var(--silver); font-size:14.5px; margin-top:10px;}
+
+  /* process */
+  .steps{display:grid; grid-template-columns:repeat(5,1fr); gap:16px;}
+  .step{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:26px 20px;}
+  .step .num{font-family:'Playfair Display'; font-size:30px; color:var(--gold); font-weight:700;}
+  .step h3{font-size:17px; font-weight:700; margin:12px 0 8px; font-family:'Lato'; letter-spacing:.01em;}
+  .step p{color:var(--silver); font-size:13.5px;}
+
+  /* sectors */
+  .sectors{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .sector{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:26px 28px; font-size:17px; display:flex; align-items:center; gap:14px; transition:border-color .2s;}
+  .sector:hover{border-color:rgba(192,163,123,.4);}
+  .sector .m{color:var(--gold); font-size:12px;}
+
+  /* contact */
+  .contact{background:linear-gradient(180deg,#0f0f0f,#0b0b0b); border-top:1px solid var(--line); position:relative; overflow:hidden;}
+  .contact .chev{opacity:.5;}
+  .cgrid{display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:start; position:relative; z-index:2;}
+  .contact h2{font-size:clamp(40px,6vw,68px); font-weight:600; line-height:1;}
+  .contact .sub{color:var(--silver); font-size:17px; margin:22px 0 34px; max-width:420px;}
+  .cdetail{margin-top:30px;}
+  .cdetail .row{padding:16px 0; border-top:1px solid var(--line);}
+  .cdetail .k{font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); font-weight:700;}
+  .cdetail .v{font-size:17px; margin-top:4px;}
+  .cdetail .v a:hover{color:var(--gold);}
+  form .frow{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  form label{display:block; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--silver); margin:16px 0 7px;}
+  form input,form textarea,form select{width:100%; background:#131313; border:1px solid var(--line); border-radius:3px; color:var(--paper); font-family:'Lato'; font-size:15px; padding:12px 14px; transition:border-color .2s;}
+  form input:focus,form textarea:focus,form select:focus{outline:none; border-color:var(--gold);}
+  form textarea{resize:vertical; min-height:88px;}
+  form .btn-gold{margin-top:24px; width:100%; justify-content:center; padding:15px;}
+  .formnote{font-size:12.5px; color:var(--silver); margin-top:14px; text-align:center;}
+
+  /* footer */
+  footer{border-top:1px solid var(--line); padding:48px 0 40px;}
+  .foot{display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;}
+  .foot svg{height:26px;}
+  .foot .fi{font-size:13px; color:var(--silver);}
+
+  /* reveal */
+  .rv{opacity:0; transform:translateY(22px); transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1);}
+  .rv.in{opacity:1; transform:none;}
+  @media (prefers-reduced-motion:reduce){.rv{opacity:1; transform:none; transition:none;} html{scroll-behavior:auto;}}
+
+  @media(max-width:900px){
+    .nlinks{display:none;} .burger{display:flex;}
+    .nlinks.open{display:flex; position:absolute; top:74px; left:0; right:0; flex-direction:column; align-items:flex-start; gap:4px; background:rgba(11,11,11,.97); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); padding:14px 28px 24px;}
+    .nlinks.open a{padding:10px 0; font-size:16px;}
+    .who,.svc,.fleet-foot,.cgrid{grid-template-columns:1fr; gap:34px;}
+    .g3,.corridor,.fstats{grid-template-columns:1fr;}
+    .steps{grid-template-columns:1fr 1fr;}
+    .sectors{grid-template-columns:1fr;}
+    .node:not(:last-child) .dot:after{display:none;}
+    .sec-pad{padding:74px 0;}
+    .chev{display:none;}
+  }
+  @media(max-width:560px){ .g2{grid-template-columns:1fr;} .steps{grid-template-columns:1fr;} .hero-stats{gap:28px;} form .frow{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <div class="wrap nav">
+    <a href="#top" class="brand" aria-label="Masar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 482.6"><path d="M45.05 440.68 C45.52 440.33 46.17 439.70 46.49 439.29 C46.79 438.91 48.23 437.36 49.67 435.90 C51.14 434.43 52.69 432.80 53.15 432.31 C53.61 431.79 55.19 430.30 56.63 428.94 C58.10 427.58 60.16 425.60 61.25 424.48 C62.31 423.37 65.98 419.65 69.43 416.25 C72.85 412.83 76.39 409.35 77.26 408.48 C78.10 407.64 85.00 400.68 92.61 393.07 C100.19 385.46 107.64 378.02 109.18 376.52 C110.71 375.05 112.55 373.15 113.26 372.34 C113.97 371.49 115.08 370.33 115.76 369.73 C116.41 369.10 121.98 363.59 128.12 357.47 C134.27 351.36 140.00 345.65 140.90 344.81 C143.78 342.15 156.39 329.08 156.79 328.32 C157.39 327.23 157.55 137.96 156.93 136.52 C156.47 135.41 155.95 135.35 154.65 136.33 C154.10 136.74 143.67 147.04 131.47 159.21 C119.27 171.41 109.13 181.52 108.97 181.66 C108.80 181.79 101.49 189.13 92.69 197.96 C83.89 206.79 76.55 214.13 76.39 214.27 C76.22 214.40 68.56 222.09 59.38 231.30 C45.73 245.03 42.64 248.26 42.39 249.10 C42.04 250.35 42.12 440.08 42.50 440.82 C42.83 441.49 44.02 441.41 45.05 440.68 Z M873.91 389.67 C876.01 389.48 878.94 389.02 880.71 388.59 C882.42 388.15 884.62 387.66 885.60 387.50 C886.58 387.31 888.04 386.90 888.86 386.55 C889.67 386.20 891.09 385.79 891.98 385.62 C892.88 385.46 894.38 384.95 895.30 384.51 C896.22 384.05 897.12 383.70 897.28 383.70 C897.45 383.70 898.45 383.26 899.48 382.74 C900.54 382.23 901.55 381.79 901.74 381.79 C902.23 381.79 911.17 377.23 911.82 376.66 C912.12 376.39 913.10 375.79 913.99 375.30 C915.65 374.43 917.01 373.45 918.04 372.39 C918.37 372.07 919.10 371.55 919.70 371.25 C920.30 370.92 921.58 369.92 922.55 369.02 C923.53 368.12 924.43 367.39 924.54 367.39 C924.78 367.39 925.57 366.68 929.02 363.45 C931.74 360.90 937.88 353.94 939.73 351.30 C940.22 350.62 941.25 349.18 941.98 348.15 C942.72 347.09 943.59 345.84 943.89 345.33 C944.18 344.84 944.89 343.70 945.43 342.80 C946.01 341.90 946.79 340.49 947.23 339.65 C947.66 338.80 948.29 337.83 948.59 337.50 C948.89 337.17 949.29 336.30 949.46 335.57 C949.65 334.84 950.08 333.78 950.46 333.21 C950.84 332.66 951.44 331.36 951.79 330.33 C952.15 329.29 952.58 328.32 952.74 328.10 C953.10 327.66 954.97 321.71 955.87 318.21 C956.22 316.79 956.77 314.76 957.07 313.67 C957.36 312.61 957.74 310.46 957.88 308.91 C958.04 307.36 958.21 305.87 958.29 305.54 C959.59 299.76 959.59 288.18 958.29 279.62 C958.10 278.21 957.77 275.95 957.64 274.59 C957.47 273.23 957.09 271.52 956.82 270.79 C956.52 270.03 956.09 268.45 955.84 267.26 C955.60 266.09 955.05 264.32 954.65 263.34 C954.21 262.36 953.78 261.01 953.67 260.33 C953.56 259.65 953.23 258.67 952.93 258.15 C952.64 257.64 952.09 256.39 951.74 255.35 C951.39 254.35 950.90 253.18 950.60 252.77 C950.33 252.36 949.86 251.41 949.59 250.68 C949.32 249.95 948.83 248.94 948.51 248.51 C948.18 248.07 947.83 247.36 947.74 246.98 C947.64 246.60 947.26 245.87 946.88 245.35 C946.49 244.84 945.98 243.99 945.73 243.48 C945.46 242.96 944.84 241.96 944.35 241.25 C943.89 240.54 943.48 239.86 943.48 239.76 C943.48 239.43 940.05 234.70 937.96 232.12 C933.78 226.98 927.96 220.92 926.03 219.67 C925.46 219.32 925.00 218.91 925.00 218.80 C925.00 218.67 924.43 218.15 923.75 217.64 C923.04 217.12 921.79 216.20 920.95 215.57 C920.11 214.95 918.94 214.08 918.34 213.67 C917.74 213.26 917.15 212.80 916.98 212.64 C916.82 212.47 916.01 211.93 915.16 211.44 C914.29 210.95 913.53 210.46 913.45 210.33 C913.37 210.19 912.77 209.84 912.15 209.57 C911.52 209.27 910.79 208.78 910.49 208.48 C910.22 208.15 909.54 207.74 908.99 207.58 C908.45 207.39 907.45 206.90 906.77 206.47 C906.06 206.06 905.08 205.57 904.59 205.38 C904.08 205.22 903.23 204.81 902.72 204.48 C902.20 204.16 901.28 203.72 900.68 203.53 C900.08 203.34 899.18 202.96 898.67 202.66 C897.61 202.07 890.54 199.70 888.32 199.18 C887.50 199.02 885.90 198.59 884.78 198.23 C882.96 197.69 879.65 197.12 875.27 196.60 C874.46 196.49 872.74 196.22 871.47 196.01 C868.04 195.35 854.86 195.35 851.60 196.01 C850.30 196.25 847.28 196.71 844.86 197.01 C842.47 197.31 839.62 197.85 838.53 198.21 C837.45 198.56 836.11 198.94 835.60 199.05 C833.83 199.40 826.22 201.96 825.14 202.58 C824.54 202.91 823.72 203.26 823.32 203.37 C822.07 203.67 814.32 207.61 812.72 208.75 C812.23 209.10 811.39 209.59 810.87 209.86 C809.32 210.62 806.74 212.28 805.05 213.59 C804.18 214.27 803.02 215.11 802.47 215.46 C801.93 215.82 801.06 216.49 800.54 216.96 C800.00 217.42 798.86 218.42 797.99 219.16 C796.03 220.82 790.41 226.44 788.07 229.08 C786.47 230.84 783.78 234.35 781.14 238.04 C780.57 238.86 779.86 240.03 779.59 240.65 C778.97 242.04 777.17 243.67 775.84 243.99 C775.27 244.16 766.49 244.27 755.19 244.27 C733.51 244.29 734.32 244.35 733.72 242.61 C733.56 242.12 733.42 225.24 733.40 196.36 C733.37 152.36 733.34 150.84 732.85 150.03 C732.28 149.08 731.71 148.97 730.62 149.70 C729.76 150.27 723.56 156.01 722.55 157.17 C721.98 157.83 712.91 166.96 707.64 172.15 C706.88 172.88 703.59 176.20 700.33 179.48 C697.04 182.77 693.34 186.47 692.09 187.72 C690.84 188.97 683.42 196.36 675.62 204.16 C667.85 211.96 661.30 218.51 661.09 218.70 C660.90 218.89 655.57 224.24 649.24 230.57 C642.93 236.93 637.58 242.12 637.36 242.12 C637.15 242.12 636.77 241.82 636.52 241.44 C636.11 240.84 636.09 236.77 636.03 195.14 C636.01 144.02 636.17 148.21 634.08 149.08 C633.37 149.38 631.20 151.30 627.72 154.73 C620.92 161.41 620.46 161.88 619.16 163.32 C618.56 163.99 617.72 164.86 617.26 165.24 C616.79 165.65 613.12 169.29 609.10 173.34 C605.08 177.42 601.33 181.14 600.82 181.60 C600.30 182.09 598.99 183.40 597.93 184.51 C596.88 185.62 593.15 189.37 589.65 192.85 C586.14 196.30 582.85 199.62 582.34 200.19 C581.79 200.76 579.73 202.83 577.72 204.81 C575.71 206.79 568.29 214.18 561.22 221.25 C554.18 228.32 547.58 234.92 546.55 235.90 C545.54 236.90 543.80 238.64 542.69 239.81 C540.95 241.66 540.62 241.88 539.97 241.71 C538.34 241.30 538.45 244.95 538.37 195.49 C538.32 168.59 538.18 149.97 538.04 149.57 C537.85 149.08 537.58 148.91 536.93 148.91 C536.14 148.91 532.96 152.01 501.60 183.37 C482.66 202.31 466.14 218.80 464.89 220.03 C463.64 221.25 458.23 226.68 452.85 232.09 C443.37 241.63 441.47 243.42 440.38 243.83 C440.11 243.94 404.65 244.05 361.60 244.05 C291.79 244.05 283.29 243.99 282.72 243.61 C282.36 243.40 281.96 242.72 281.79 242.15 C281.60 241.39 281.52 212.61 281.52 147.09 C281.55 32.91 281.55 43.15 281.28 42.69 C281.06 42.36 280.82 42.39 279.73 42.83 C278.61 43.26 276.66 45.05 267.58 54.08 C259.10 62.50 237.09 84.54 233.15 88.56 C232.77 88.94 231.30 90.38 229.89 91.74 C228.48 93.10 225.90 95.65 224.13 97.45 C222.39 99.21 214.51 107.12 206.60 115.00 C188.75 132.80 184.76 136.88 184.24 137.74 C183.89 138.37 183.83 149.73 183.75 239.10 L183.70 339.78 L184.29 340.43 C184.65 340.82 185.33 341.28 185.79 341.47 C186.55 341.79 231.93 341.85 481.41 341.85 C736.44 341.85 776.25 341.90 776.77 342.23 C777.83 342.93 779.08 344.32 779.67 345.49 C779.97 346.09 780.54 346.98 780.95 347.47 C781.33 347.93 782.09 348.97 782.61 349.76 C783.12 350.52 784.29 352.07 785.19 353.18 C786.09 354.29 787.09 355.60 787.45 356.06 C789.16 358.45 798.89 367.66 802.45 370.24 C803.07 370.71 804.02 371.44 804.57 371.90 C805.11 372.36 806.01 372.96 806.52 373.26 C807.04 373.53 807.77 374.02 808.15 374.35 C808.53 374.67 809.43 375.24 810.14 375.65 C810.84 376.03 811.77 376.58 812.17 376.88 C814.21 378.26 821.06 381.79 821.71 381.79 C821.85 381.79 822.83 382.23 823.89 382.74 C824.95 383.26 825.98 383.70 826.17 383.70 C826.39 383.70 827.20 384.05 828.02 384.46 C828.83 384.89 830.27 385.41 831.25 385.57 C832.23 385.76 833.70 386.20 834.51 386.55 C835.33 386.90 837.12 387.36 838.45 387.64 C839.78 387.88 842.01 388.37 843.34 388.72 C844.70 389.08 847.47 389.48 849.59 389.65 C851.68 389.84 853.89 390.00 854.48 390.05 C856.63 390.27 870.33 389.97 873.91 389.67 Z" fill="#ffffff"/><path d="M909.97 164.27 C910.71 164.10 916.06 158.89 932.85 142.01 C939.97 134.86 946.14 128.70 946.58 128.29 C949.13 125.95 952.15 122.88 952.42 122.36 C952.77 121.66 952.58 121.01 951.96 120.82 C950.05 120.22 941.79 120.11 886.98 120.11 L827.66 120.11 L826.09 120.95 C824.70 121.68 823.53 122.77 817.85 128.45 C817.69 128.64 810.24 136.11 801.33 145.03 C791.71 154.70 784.89 161.74 784.51 162.45 C783.78 163.75 783.91 164.08 785.33 164.37 C786.33 164.57 909.10 164.48 909.97 164.27 Z" fill="#C0A37B"/></svg></a>
+    <nav class="nlinks" id="nav">
+      <a href="#company">Company</a>
+      <a href="#advantage">Advantage</a>
+      <a href="#services">Services</a>
+      <a href="#coverage">Coverage</a>
+      <a href="#fleet">Fleet</a>
+      <a href="#contact" class="btn btn-gold">Request a quote</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <svg class="chev" viewBox="0 0 600 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M120 -40 L560 450 L120 940" stroke="#7A6039" stroke-width="1.2" opacity=".6"/>
+    <path d="M60 -40 L500 450 L60 940" stroke="#C0A37B" stroke-width="1" opacity=".35"/>
+  </svg>
+  <div class="hero-grad"></div>
+  <div class="wrap hero-inner">
+    <div class="eyebrow rv in">Cross-Border Trucking · Egypt — Gulf</div>
+    <h1 class="rv in">Own fleet.<br><span class="g">Egypt to the Gulf.</span></h1>
+    <p class="lead rv in">An asset-owned cross-border carrier moving full loads between Egypt, Saudi Arabia and the Gulf. Our trucks, our drivers — one operator accountable from loading to final delivery.</p>
+    <div class="hero-cta rv in">
+      <a href="#contact" class="btn btn-gold">Request a written quote</a>
+      <a href="#process" class="btn btn-ghost">How we work</a>
+    </div>
+    <div class="hero-stats rv in">
+      <div class="st"><b>100%</b><span>Loads on own assets</span></div>
+      <div class="st"><b>0</b><span>Subcontracted carriers</span></div>
+      <div class="st"><b>Egypt→Gulf</b><span>Primary corridor</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-pad" id="company">
+  <div class="wrap">
+    <div class="who">
+      <div class="body rv">
+        <div class="snum">01 — Introduction</div>
+        <h2 class="serif" style="font-size:clamp(32px,4.4vw,50px);font-weight:600;margin:14px 0 28px;">Who we are</h2>
+        <p>Masar is a cross-border trucking company operating between Egypt and the Gulf.</p>
+        <p>We own and operate our own fleet. Every shipment moves on a Masar truck with a Masar driver — no subcontractor chain, no handoff at the border, and one operator accountable from loading to final delivery.</p>
+        <p>Our team handles the complete route: trucking, permits, border procedures and delivery, backed by direct experience of the corridor and the paperwork that slows shipments down.</p>
+      </div>
+      <div class="facts rv">
+        <div class="f"><div class="k">Headquarters</div><div class="v">Cairo, Egypt</div></div>
+        <div class="f"><div class="k">Model</div><div class="v">Asset-owned</div></div>
+        <div class="f"><div class="k">Corridor</div><div class="v">Egypt – Saudi Arabia – Gulf</div></div>
+        <div class="f"><div class="k">Operating since</div><div class="v">2026</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-pad" id="advantage" style="background:var(--surface);">
+  <div class="wrap">
+    <div class="hblock rv">
+      <div class="snum">02 — What sets us apart</div>
+      <h2>We own the trucks</h2>
+      <p>Most cross-border operators broker your freight to whoever is available. We don't.</p>
+    </div>
+    <div class="g2">
+      <div class="card rv"><div class="cn">01</div><h3>Fixed capacity</h3><p>Our trucks are committed to our clients. Capacity does not vanish in peak season or get resold to a higher bidder.</p></div>
+      <div class="card rv"><div class="cn">02</div><h3>One accountability</h3><p>No subcontractor chain. If something moves, it moves on our asset, with our driver, under our name.</p></div>
+      <div class="card rv"><div class="cn">03</div><h3>Predictable transit</h3><p>We control scheduling and driver rotation, so transit times are planned rather than estimated.</p></div>
+      <div class="card rv"><div class="cn">04</div><h3>Condition control</h3><p>Maintenance, loading standards and cargo handling follow our own procedures on every trip.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-pad" id="services">
+  <div class="wrap">
+    <div class="hblock rv">
+      <div class="snum">03 — Services</div>
+      <h2>What we move</h2>
+    </div>
+    <div class="svc">
+      <div class="svlist">
+        <div class="sv rv"><h3>Full truckload (FTL)</h3><p>Dedicated trucks for single-consignee cross-border loads.</p></div>
+        <div class="sv rv"><h3>Heavy &amp; oversized</h3><p>Project cargo, equipment and out-of-gauge loads with the required permits.</p></div>
+        <div class="sv rv"><h3>Scheduled routes</h3><p>Repeat, contracted lanes for clients shipping on a fixed cycle.</p></div>
+        <div class="sv rv"><h3>Border &amp; documentation</h3><p>Permits, customs paperwork and crossing procedures handled in-house.</p></div>
+      </div>
+      <div class="quote-box rv">
+        <h3>Every load is quoted in writing.</h3>
+        <p>Rate, route, transit time and crossing point are confirmed before a truck is assigned. No verbal estimates, and no revised figure once the load is moving.</p>
+        <a href="#contact" class="btn btn-gold" style="margin-top:26px;">Request a quote</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-pad" id="coverage" style="background:var(--surface);">
+  <div class="wrap">
+    <div class="hblock rv">
+      <div class="snum">04 — Coverage</div>
+      <h2>Where we run</h2>
+    </div>
+    <div class="corridor">
+      <div class="node rv"><div class="dot"></div><h3>Egypt</h3><p>Domestic collection and delivery, nationwide.</p></div>
+      <div class="node rv"><div class="dot"></div><h3>Egypt → Saudi Arabia</h3><p>Our primary corridor, running on a regular cycle.</p></div>
+      <div class="node rv"><div class="dot"></div><h3>Saudi Arabia → Gulf</h3><p>Onward delivery across the GCC.</p></div>
+    </div>
+    <div class="g3">
+      <div class="card rv"><h3 style="color:var(--gold)">Border crossings</h3><p>Handled by our own team — we do not hand the load to a local agent at the frontier.</p></div>
+      <div class="card rv"><h3 style="color:var(--gold)">Permits</h3><p>Egyptian and Saudi transit permits arranged ahead of departure.</p></div>
+      <div class="card rv"><h3 style="color:var(--gold)">Tracking</h3><p>Position and status updates through the full route.</p></div>
+    </div>
+    <p class="muted rv" style="margin-top:26px;font-size:14.5px;">Other overland destinations reachable from Egypt are quoted on request. Transit time and crossing points are confirmed per shipment.</p>
+  </div>
+</section>
+
+<section class="sec-pad" id="fleet">
+  <div class="wrap">
+    <div class="hblock rv">
+      <div class="snum">05 — Assets</div>
+      <h2>The fleet</h2>
+    </div>
+    <div class="fleet rv">
+      <div class="fstats">
+        <div><div class="big">100%</div><div class="lab">Of loads on our own assets</div></div>
+        <div><div class="big">0</div><div class="lab">Subcontracted carriers</div></div>
+        <div><div class="big">2026</div><div class="lab">Operating since</div></div>
+      </div>
+      <div class="fleet-foot">
+        <p>Our fleet is owned outright and operated by our own drivers. All units are maintained on a scheduled programme and are equipped and permitted for cross-border operation. Fleet size, trailer types and specifications are confirmed against your requirement at quotation stage.</p>
+        <div class="owned"><b>Owned, not chartered</b><span>Every unit is a Masar asset. We do not count subcontracted capacity in our fleet figures.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-pad" id="process" style="background:var(--surface);">
+  <div class="wrap">
+    <div class="hblock rv">
+      <div class="snum">06 — Process</div>
+      <h2>How a shipment runs</h2>
+    </div>
+    <div class="steps">
+      <div class="step rv"><div class="num">1</div><h3>Quotation</h3><p>Route, rate and transit time confirmed in writing.</p></div>
+      <div class="step rv"><div class="num">2</div><h3>Booking</h3><p>Truck and driver assigned to your load.</p></div>
+      <div class="step rv"><div class="num">3</div><h3>Loading</h3><p>Collection at origin, documented and sealed.</p></div>
+      <div class="step rv"><div class="num">4</div><h3>Border</h3><p>Permits and crossing procedures handled by our team.</p></div>
+      <div class="step rv"><div class="num">5</div><h3>Delivery</h3><p>Offloading at destination with proof of delivery.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec-pad" id="sectors">
+  <div class="wrap">
+    <div class="hblock rv">
+      <div class="snum">07 — Sectors</div>
+      <h2>Who we move for</h2>
+    </div>
+    <div class="sectors">
+      <div class="sector rv"><span class="m">◆</span>Manufacturing &amp; industrial</div>
+      <div class="sector rv"><span class="m">◆</span>Construction &amp; contracting</div>
+      <div class="sector rv"><span class="m">◆</span>Agriculture &amp; food</div>
+      <div class="sector rv"><span class="m">◆</span>FMCG &amp; retail distribution</div>
+      <div class="sector rv"><span class="m">◆</span>Equipment &amp; machinery</div>
+      <div class="sector rv"><span class="m">◆</span>Projects &amp; infrastructure</div>
+    </div>
+    <p class="muted rv" style="margin-top:24px;font-size:14.5px;">Client references available on request.</p>
+  </div>
+</section>
+
+<section class="contact sec-pad" id="contact">
+  <svg class="chev" viewBox="0 0 600 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M120 -40 L560 450 L120 940" stroke="#7A6039" stroke-width="1.2" opacity=".5"/>
+    <path d="M60 -40 L500 450 L60 940" stroke="#C0A37B" stroke-width="1" opacity=".3"/>
+  </svg>
+  <div class="wrap">
+    <div class="cgrid">
+      <div class="rv">
+        <div class="snum">08 — Get a quote</div>
+        <h2 class="serif" style="margin-top:16px;">Let's move it.</h2>
+        <p class="sub">Send us the origin, destination and cargo details — we'll come back with a written rate and transit time.</p>
+        <div class="cdetail">
+          <div class="row"><div class="k">Phone</div><div class="v"><a href="tel:+201123704416">+20 112 370 4416</a> · <a href="https://wa.me/201123704416" target="_blank" rel="noopener">WhatsApp</a></div></div>
+          <div class="row"><div class="k">Email</div><div class="v"><a href="mailto:alisemeda@masareg.net">alisemeda@masareg.net</a></div></div>
+          <div class="row"><div class="k">Address</div><div class="v">17 El Ahram Street, El Korba, Office 107, HQ Building · Heliopolis, Cairo</div></div>
+        </div>
+      </div>
+      <div class="rv">
+        <form id="quoteForm">
+          <div class="frow">
+            <div><label>Origin</label><input name="origin" placeholder="e.g. 6th October, Egypt" required></div>
+            <div><label>Destination</label><input name="destination" placeholder="e.g. Riyadh, KSA" required></div>
+          </div>
+          <div class="frow">
+            <div><label>Cargo / commodity</label><input name="cargo" placeholder="e.g. FMCG, palletised"></div>
+            <div><label>Equipment</label>
+              <select name="equipment"><option>Dry box trailer</option><option>Refrigerated trailer</option><option>Flatbed / oversized</option><option>Not sure</option></select>
+            </div>
+          </div>
+          <div class="frow">
+            <div><label>Your name</label><input name="name" placeholder="Full name" required></div>
+            <div><label>Phone or email</label><input name="reply" placeholder="How we reach you" required></div>
+          </div>
+          <label>Notes</label>
+          <textarea name="notes" placeholder="Weight, timing, number of trucks, anything else."></textarea>
+          <button type="submit" class="btn btn-gold">Send request</button>
+          <div class="formnote">Opens your email to <b>alisemeda@masareg.net</b> with the details filled in — or message us on WhatsApp.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 482.6"><path d="M45.05 440.68 C45.52 440.33 46.17 439.70 46.49 439.29 C46.79 438.91 48.23 437.36 49.67 435.90 C51.14 434.43 52.69 432.80 53.15 432.31 C53.61 431.79 55.19 430.30 56.63 428.94 C58.10 427.58 60.16 425.60 61.25 424.48 C62.31 423.37 65.98 419.65 69.43 416.25 C72.85 412.83 76.39 409.35 77.26 408.48 C78.10 407.64 85.00 400.68 92.61 393.07 C100.19 385.46 107.64 378.02 109.18 376.52 C110.71 375.05 112.55 373.15 113.26 372.34 C113.97 371.49 115.08 370.33 115.76 369.73 C116.41 369.10 121.98 363.59 128.12 357.47 C134.27 351.36 140.00 345.65 140.90 344.81 C143.78 342.15 156.39 329.08 156.79 328.32 C157.39 327.23 157.55 137.96 156.93 136.52 C156.47 135.41 155.95 135.35 154.65 136.33 C154.10 136.74 143.67 147.04 131.47 159.21 C119.27 171.41 109.13 181.52 108.97 181.66 C108.80 181.79 101.49 189.13 92.69 197.96 C83.89 206.79 76.55 214.13 76.39 214.27 C76.22 214.40 68.56 222.09 59.38 231.30 C45.73 245.03 42.64 248.26 42.39 249.10 C42.04 250.35 42.12 440.08 42.50 440.82 C42.83 441.49 44.02 441.41 45.05 440.68 Z M873.91 389.67 C876.01 389.48 878.94 389.02 880.71 388.59 C882.42 388.15 884.62 387.66 885.60 387.50 C886.58 387.31 888.04 386.90 888.86 386.55 C889.67 386.20 891.09 385.79 891.98 385.62 C892.88 385.46 894.38 384.95 895.30 384.51 C896.22 384.05 897.12 383.70 897.28 383.70 C897.45 383.70 898.45 383.26 899.48 382.74 C900.54 382.23 901.55 381.79 901.74 381.79 C902.23 381.79 911.17 377.23 911.82 376.66 C912.12 376.39 913.10 375.79 913.99 375.30 C915.65 374.43 917.01 373.45 918.04 372.39 C918.37 372.07 919.10 371.55 919.70 371.25 C920.30 370.92 921.58 369.92 922.55 369.02 C923.53 368.12 924.43 367.39 924.54 367.39 C924.78 367.39 925.57 366.68 929.02 363.45 C931.74 360.90 937.88 353.94 939.73 351.30 C940.22 350.62 941.25 349.18 941.98 348.15 C942.72 347.09 943.59 345.84 943.89 345.33 C944.18 344.84 944.89 343.70 945.43 342.80 C946.01 341.90 946.79 340.49 947.23 339.65 C947.66 338.80 948.29 337.83 948.59 337.50 C948.89 337.17 949.29 336.30 949.46 335.57 C949.65 334.84 950.08 333.78 950.46 333.21 C950.84 332.66 951.44 331.36 951.79 330.33 C952.15 329.29 952.58 328.32 952.74 328.10 C953.10 327.66 954.97 321.71 955.87 318.21 C956.22 316.79 956.77 314.76 957.07 313.67 C957.36 312.61 957.74 310.46 957.88 308.91 C958.04 307.36 958.21 305.87 958.29 305.54 C959.59 299.76 959.59 288.18 958.29 279.62 C958.10 278.21 957.77 275.95 957.64 274.59 C957.47 273.23 957.09 271.52 956.82 270.79 C956.52 270.03 956.09 268.45 955.84 267.26 C955.60 266.09 955.05 264.32 954.65 263.34 C954.21 262.36 953.78 261.01 953.67 260.33 C953.56 259.65 953.23 258.67 952.93 258.15 C952.64 257.64 952.09 256.39 951.74 255.35 C951.39 254.35 950.90 253.18 950.60 252.77 C950.33 252.36 949.86 251.41 949.59 250.68 C949.32 249.95 948.83 248.94 948.51 248.51 C948.18 248.07 947.83 247.36 947.74 246.98 C947.64 246.60 947.26 245.87 946.88 245.35 C946.49 244.84 945.98 243.99 945.73 243.48 C945.46 242.96 944.84 241.96 944.35 241.25 C943.89 240.54 943.48 239.86 943.48 239.76 C943.48 239.43 940.05 234.70 937.96 232.12 C933.78 226.98 927.96 220.92 926.03 219.67 C925.46 219.32 925.00 218.91 925.00 218.80 C925.00 218.67 924.43 218.15 923.75 217.64 C923.04 217.12 921.79 216.20 920.95 215.57 C920.11 214.95 918.94 214.08 918.34 213.67 C917.74 213.26 917.15 212.80 916.98 212.64 C916.82 212.47 916.01 211.93 915.16 211.44 C914.29 210.95 913.53 210.46 913.45 210.33 C913.37 210.19 912.77 209.84 912.15 209.57 C911.52 209.27 910.79 208.78 910.49 208.48 C910.22 208.15 909.54 207.74 908.99 207.58 C908.45 207.39 907.45 206.90 906.77 206.47 C906.06 206.06 905.08 205.57 904.59 205.38 C904.08 205.22 903.23 204.81 902.72 204.48 C902.20 204.16 901.28 203.72 900.68 203.53 C900.08 203.34 899.18 202.96 898.67 202.66 C897.61 202.07 890.54 199.70 888.32 199.18 C887.50 199.02 885.90 198.59 884.78 198.23 C882.96 197.69 879.65 197.12 875.27 196.60 C874.46 196.49 872.74 196.22 871.47 196.01 C868.04 195.35 854.86 195.35 851.60 196.01 C850.30 196.25 847.28 196.71 844.86 197.01 C842.47 197.31 839.62 197.85 838.53 198.21 C837.45 198.56 836.11 198.94 835.60 199.05 C833.83 199.40 826.22 201.96 825.14 202.58 C824.54 202.91 823.72 203.26 823.32 203.37 C822.07 203.67 814.32 207.61 812.72 208.75 C812.23 209.10 811.39 209.59 810.87 209.86 C809.32 210.62 806.74 212.28 805.05 213.59 C804.18 214.27 803.02 215.11 802.47 215.46 C801.93 215.82 801.06 216.49 800.54 216.96 C800.00 217.42 798.86 218.42 797.99 219.16 C796.03 220.82 790.41 226.44 788.07 229.08 C786.47 230.84 783.78 234.35 781.14 238.04 C780.57 238.86 779.86 240.03 779.59 240.65 C778.97 242.04 777.17 243.67 775.84 243.99 C775.27 244.16 766.49 244.27 755.19 244.27 C733.51 244.29 734.32 244.35 733.72 242.61 C733.56 242.12 733.42 225.24 733.40 196.36 C733.37 152.36 733.34 150.84 732.85 150.03 C732.28 149.08 731.71 148.97 730.62 149.70 C729.76 150.27 723.56 156.01 722.55 157.17 C721.98 157.83 712.91 166.96 707.64 172.15 C706.88 172.88 703.59 176.20 700.33 179.48 C697.04 182.77 693.34 186.47 692.09 187.72 C690.84 188.97 683.42 196.36 675.62 204.16 C667.85 211.96 661.30 218.51 661.09 218.70 C660.90 218.89 655.57 224.24 649.24 230.57 C642.93 236.93 637.58 242.12 637.36 242.12 C637.15 242.12 636.77 241.82 636.52 241.44 C636.11 240.84 636.09 236.77 636.03 195.14 C636.01 144.02 636.17 148.21 634.08 149.08 C633.37 149.38 631.20 151.30 627.72 154.73 C620.92 161.41 620.46 161.88 619.16 163.32 C618.56 163.99 617.72 164.86 617.26 165.24 C616.79 165.65 613.12 169.29 609.10 173.34 C605.08 177.42 601.33 181.14 600.82 181.60 C600.30 182.09 598.99 183.40 597.93 184.51 C596.88 185.62 593.15 189.37 589.65 192.85 C586.14 196.30 582.85 199.62 582.34 200.19 C581.79 200.76 579.73 202.83 577.72 204.81 C575.71 206.79 568.29 214.18 561.22 221.25 C554.18 228.32 547.58 234.92 546.55 235.90 C545.54 236.90 543.80 238.64 542.69 239.81 C540.95 241.66 540.62 241.88 539.97 241.71 C538.34 241.30 538.45 244.95 538.37 195.49 C538.32 168.59 538.18 149.97 538.04 149.57 C537.85 149.08 537.58 148.91 536.93 148.91 C536.14 148.91 532.96 152.01 501.60 183.37 C482.66 202.31 466.14 218.80 464.89 220.03 C463.64 221.25 458.23 226.68 452.85 232.09 C443.37 241.63 441.47 243.42 440.38 243.83 C440.11 243.94 404.65 244.05 361.60 244.05 C291.79 244.05 283.29 243.99 282.72 243.61 C282.36 243.40 281.96 242.72 281.79 242.15 C281.60 241.39 281.52 212.61 281.52 147.09 C281.55 32.91 281.55 43.15 281.28 42.69 C281.06 42.36 280.82 42.39 279.73 42.83 C278.61 43.26 276.66 45.05 267.58 54.08 C259.10 62.50 237.09 84.54 233.15 88.56 C232.77 88.94 231.30 90.38 229.89 91.74 C228.48 93.10 225.90 95.65 224.13 97.45 C222.39 99.21 214.51 107.12 206.60 115.00 C188.75 132.80 184.76 136.88 184.24 137.74 C183.89 138.37 183.83 149.73 183.75 239.10 L183.70 339.78 L184.29 340.43 C184.65 340.82 185.33 341.28 185.79 341.47 C186.55 341.79 231.93 341.85 481.41 341.85 C736.44 341.85 776.25 341.90 776.77 342.23 C777.83 342.93 779.08 344.32 779.67 345.49 C779.97 346.09 780.54 346.98 780.95 347.47 C781.33 347.93 782.09 348.97 782.61 349.76 C783.12 350.52 784.29 352.07 785.19 353.18 C786.09 354.29 787.09 355.60 787.45 356.06 C789.16 358.45 798.89 367.66 802.45 370.24 C803.07 370.71 804.02 371.44 804.57 371.90 C805.11 372.36 806.01 372.96 806.52 373.26 C807.04 373.53 807.77 374.02 808.15 374.35 C808.53 374.67 809.43 375.24 810.14 375.65 C810.84 376.03 811.77 376.58 812.17 376.88 C814.21 378.26 821.06 381.79 821.71 381.79 C821.85 381.79 822.83 382.23 823.89 382.74 C824.95 383.26 825.98 383.70 826.17 383.70 C826.39 383.70 827.20 384.05 828.02 384.46 C828.83 384.89 830.27 385.41 831.25 385.57 C832.23 385.76 833.70 386.20 834.51 386.55 C835.33 386.90 837.12 387.36 838.45 387.64 C839.78 387.88 842.01 388.37 843.34 388.72 C844.70 389.08 847.47 389.48 849.59 389.65 C851.68 389.84 853.89 390.00 854.48 390.05 C856.63 390.27 870.33 389.97 873.91 389.67 Z" fill="#ffffff"/><path d="M909.97 164.27 C910.71 164.10 916.06 158.89 932.85 142.01 C939.97 134.86 946.14 128.70 946.58 128.29 C949.13 125.95 952.15 122.88 952.42 122.36 C952.77 121.66 952.58 121.01 951.96 120.82 C950.05 120.22 941.79 120.11 886.98 120.11 L827.66 120.11 L826.09 120.95 C824.70 121.68 823.53 122.77 817.85 128.45 C817.69 128.64 810.24 136.11 801.33 145.03 C791.71 154.70 784.89 161.74 784.51 162.45 C783.78 163.75 783.91 164.08 785.33 164.37 C786.33 164.57 909.10 164.48 909.97 164.27 Z" fill="#C0A37B"/></svg></div>
+    <div class="fi">Masar — Cross-Border Trucking · Heliopolis, Cairo · Tax Reg. 213-288-774</div>
+    <div class="fi">© <span id="yr"></span> Masar. All rights reserved.</div>
+  </div>
+</footer>
+
+<script>
+  var hdr=document.getElementById('hdr');
+  window.addEventListener('scroll',function(){ hdr.classList.toggle('scrolled',window.scrollY>24); },{passive:true});
+  var burger=document.getElementById('burger'),nav=document.getElementById('nav');
+  burger.addEventListener('click',function(){ nav.classList.toggle('open'); });
+  nav.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(){ nav.classList.remove('open'); }); });
+  document.getElementById('yr').textContent=new Date().getFullYear();
+
+  // reveal
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }); },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.rv:not(.in)').forEach(function(el){ io.observe(el); });
+
+  // quote form -> mailto
+  document.getElementById('quoteForm').addEventListener('submit',function(e){
+    e.preventDefault(); var f=e.target;
+    var g=function(n){ return (f.elements[n].value||'').trim(); };
+    var sub='Quote request — '+(g('origin')||'?')+' to '+(g('destination')||'?');
+    var body=['Origin: '+g('origin'),'Destination: '+g('destination'),'Cargo / commodity: '+g('cargo'),'Equipment: '+g('equipment'),'','Name: '+g('name'),'Reply to: '+g('reply'),'','Notes: '+g('notes')].join('\n');
+    window.location.href='mailto:alisemeda@masareg.net?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
+  });
+</script>
+</body>
+</html>
