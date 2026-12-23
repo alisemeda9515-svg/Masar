@@ -203,9 +203,10 @@ const ITEMS=[
   {g:'Overview'},{k:'Dashboard',ic:'\u25A6'},
   {g:'Operations'},{k:'Trips',ic:'\u25A3'},{k:'Routes',ic:'\u2197'},{k:'Fleet',ic:'\u25A4'},{k:'Drivers',ic:'\u25C9'},{k:'Contractors',ic:'\u25C8'},
   {g:'Commercial'},{k:'Clients',ic:'\u25C6'},{k:'Invoices',ic:'\u25A7'},
-  {g:'Finance'},{k:'Finance',ic:'$'},{k:'Cash',ic:'\u25CE'},{k:'Custody',ic:'\u25D0'},{k:'Collections',ic:'\u25B8'},{k:'Expenses',ic:'\u25BE'},
+  {g:'Finance'},{k:'Finance',ic:'$'},{k:'Cash',ic:'\u25CE'},{k:'CashFlow',lbl:'Cash Flow',ic:'\u21C4'},{k:'Custody',ic:'\u25D0'},{k:'Collections',ic:'\u25B8'},{k:'Expenses',ic:'\u25BE'},
   {g:'Receivables & Payables'},{k:'Receivables',lbl:'Receivables (AR)',ic:'\u2193'},{k:'Payables',lbl:'Payables (AP)',ic:'\u2191'},
   {g:'Accounting'},{k:'Accounts',lbl:'Chart of Accounts',ic:'\u2630'},{k:'Journal',ic:'\u2261'},{k:'TrialBalance',lbl:'Trial Balance',ic:'\u2696'},{k:'ProfitLoss',lbl:'Profit & Loss',ic:'\u03A3'},{k:'BalanceSheet',lbl:'Balance Sheet',ic:'\u25D1'},
+  {g:'Analytics'},{k:'Profitability',ic:'\u25F0'},{k:'Insights',ic:'\u2726'},
   {g:'System'},{k:'Alerts',ic:'!'}
 ];
 let CURRENT='Dashboard'; const view=document.getElementById('view');
@@ -641,7 +642,81 @@ async function tripTrack(t){
   bg.querySelector('#dc_save').onclick=async()=>{ const dtp=bg.querySelector('#dc_type').value; const url=bg.querySelector('#dc_url').value; if(!dtp)return; try{ const r=await sb.from('trip_documents').insert({trip_id:t.id,doc_type:dtp,file_url:url||null}); if(r.error)throw r.error; close(); tripTrack(t); }catch(e){ alert('Could not add: '+(e.message||e)); } };
 }
 
-const RENDER={Dashboard:renderDashboard,Finance:renderFinance,Trips:renderTrips,Fleet:renderFleet,Drivers:renderDrivers,Contractors:renderContractors,Clients:renderClients,Invoices:renderInvoices,Custody:renderCustody,Collections:renderCollections,Cash:renderCash,Expenses:renderExpenses,Alerts:renderAlerts,Accounts:renderCOA,Journal:renderJournal,TrialBalance:renderTB,ProfitLoss:renderPL,BalanceSheet:renderBS,Receivables:renderReceivables,Payables:renderPayables,Routes:renderRoutes};
+/* ================= PHASE 5: PROFITABILITY & COST CONTROL ================= */
+let PROF_TRIPS=[], PROF_DIM='client';
+const PROF_DIMS=[['client','Client'],['route','Route'],['driver','Driver'],['contractor','Contractor'],['month','Month'],['own','Own vs Sub']];
+function profKey(dim,t){ switch(dim){ case 'client':return t.client_name||'-'; case 'route':return (t.origin||'?')+' -> '+(t.destination||'?'); case 'driver':return t.driver_name||'-'; case 'contractor':return t.contractor_name||'(own fleet)'; case 'month':return t.loading_date?t.loading_date.slice(0,7):'-'; case 'own':return t.ownership==='own_fleet'?'Own truck':'Subcontracted'; } return '-'; }
+async function renderProfitability(){ setLoading(); try{
+  PROF_TRIPS=await q('trips','id,sheet_code,client_name,origin,destination,driver_name,contractor_name,ownership,currency,selling_price,actual_cost,profit,contract_balance,loading_date,status');
+  profRender('client');
+}catch(e){ errBox(e); } }
+function profRender(dim){ PROF_DIM=dim; const trips=PROF_TRIPS;
+  const uRev=sum(trips,t=>t.selling_price,'USD'),uCost=sum(trips,t=>t.actual_cost,'USD');
+  const eRev=sum(trips,t=>t.selling_price,'EGP'),eCost=sum(trips,t=>t.actual_cost,'EGP');
+  const g={}; trips.forEach(t=>{ const k=profKey(dim,t); (g[k]=g[k]||{k:k,n:0,rev:0,cost:0,prof:0,cur:t.currency||'USD',curs:{},rows:[]}); g[k].n++; g[k].rev+=Number(t.selling_price||0); g[k].cost+=Number(t.actual_cost||0); g[k].prof+=Number(t.profit||0); g[k].curs[t.currency]=1; g[k].rows.push(t); });
+  const rows=Object.values(g).map(r=>{ r.margin=r.rev?r.prof/r.rev:0; r.mixed=Object.keys(r.curs).length>1; return r; }).sort((a,b)=>b.prof-a.prof);
+  window.__profRows=rows;
+  const pills=PROF_DIMS.map(d=>'<button class="ib'+(d[0]===dim?' gold':'')+'" onclick="profRender(\''+d[0]+'\')">'+d[1]+'</button>').join(' ');
+  const label=(PROF_DIMS.find(d=>d[0]===dim)||['','Group'])[1];
+  view.innerHTML='<h2>Profitability</h2><div class="note">Revenue minus direct cost per shipment, grouped. USD and EGP kept separate.</div>'+
+    '<div class="grid g4" style="margin:10px 0 14px">'+card('','Revenue (USD)',money(uRev,'USD'))+card(uRev-uCost>=0?'mint':'rose','Profit (USD)',money(uRev-uCost,'USD'),pct(uRev?(uRev-uCost)/uRev:0)+' margin')+card('cream','Revenue (EGP)',money(eRev,'EGP'))+card('','Profit (EGP)',money(eRev-eCost,'EGP'),pct(eRev?(eRev-eCost)/eRev:0)+' margin')+'</div>'+
+    '<div style="margin:0 0 12px;display:flex;gap:6px;flex-wrap:wrap">'+pills+'</div>'+
+    table([{t:label},{t:'Trips',n:1},{t:'Revenue',n:1},{t:'Cost',n:1},{t:'Profit',n:1},{t:'Margin',n:1},{t:''}],rows,(r,i)=>['<span dir="auto">'+esc(r.k)+(r.mixed?' <span class="s">(mixed)</span>':'')+'</span>',r.n,money(r.rev,r.cur),money(r.cost,r.cur),'<span class="'+(r.prof<0?'neg':'pos')+'">'+money(r.prof,r.cur)+'</span>',pct(r.margin),'<button class="ib" onclick="profDrill('+rows.indexOf(r)+')">Trips</button>']);
+}
+function profDrill(i){ const r=(window.__profRows||[])[i]; if(!r)return; tripDrill('Trips - '+r.k, r.rows); }
+
+/* ================= PHASE 6: CASH FLOW ================= */
+async function renderCashFlow(){ setLoading(); try{
+  const trips=await q('trips','currency,contract_balance,payment_status,actual_cost,ownership,contractor_name');
+  const S=BOOKS.bs;
+  const unpaid=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0);
+  const owed=trips.filter(t=>t.ownership!=='own_fleet'&&t.contractor_name&&Number(t.actual_cost||0)>0);
+  const arUSD=sum(unpaid,t=>t.contract_balance,'USD'),arEGP=sum(unpaid,t=>t.contract_balance,'EGP');
+  const apUSD=sum(owed,t=>t.actual_cost,'USD'),apEGP=sum(owed,t=>t.actual_cost,'EGP');
+  const liquidEGP=S.cash+S.banks;
+  view.innerHTML='<h2>Cash flow</h2><div class="note">Liquidity from your books, plus expected collections (receivables) and payments (payables). USD and EGP separate.</div>'+
+    '<div class="grid g4" style="margin:10px 0 14px">'+card('mint','Cash on hand',money(S.cash,'EGP'))+card('mint','Bank balances',money(S.banks,'EGP'))+card('','Liquid (EGP)',money(liquidEGP,'EGP'),'cash + bank')+card('sky','USD to collect',money(arUSD,'USD'),'receivables')+'</div>'+
+    '<div class="grid g2">'+
+      '<div class="c pl"><strong>Expected inflows</strong><div style="margin-top:8px">'+
+        '<div class="row"><span class="lab">USD from clients</span><span class="pos">'+money(arUSD,'USD')+'</span></div>'+
+        '<div class="row net"><span class="lab">EGP from clients</span><span class="pos">'+money(arEGP,'EGP')+'</span></div></div></div>'+
+      '<div class="c pl"><strong>Expected outflows</strong><div style="margin-top:8px">'+
+        '<div class="row"><span class="lab">USD to contractors</span><span class="neg">'+money(-apUSD,'USD')+'</span></div>'+
+        '<div class="row net"><span class="lab">EGP to contractors</span><span class="neg">'+money(-apEGP,'EGP')+'</span></div></div></div>'+
+    '</div>'+
+    '<div class="grid g2" style="margin-top:14px">'+
+      '<div class="c"><div class="k">Projected USD position</div><div class="v num">'+money(arUSD-apUSD,'USD')+'</div><div class="s">receivables minus payables</div></div>'+
+      '<div class="c"><div class="k">Projected EGP position</div><div class="v num">'+money(liquidEGP+arEGP-apEGP,'EGP')+'</div><div class="s">liquid + receivables - payables</div></div>'+
+    '</div>'+
+    '<div class="band" style="margin-top:16px"><div class="k">Bank reconciliation</div><div class="s">Import a bank statement (CSV) to match against recorded transactions and flag differences. This needs a one-time setup - tell me when to enable it.</div></div>';
+}catch(e){ errBox(e); } }
+
+/* ================= PHASE 7: INSIGHTS & EXPORT ================= */
+function exportCSV(filename, headers, rows){ const qq=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"'; const csv=[headers.map(qq).join(',')].concat(rows.map(r=>r.map(qq).join(','))).join('\n'); const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); a.remove(); }
+async function exportTrips(){ try{ const t=await q('trips','sheet_code,loading_date,client_name,origin,destination,driver_name,contractor_name,ownership,currency,selling_price,actual_cost,profit,payment_status,contract_balance,status'); exportCSV('masar_trips.csv',['Code','Loaded','Client','From','To','Driver','Contractor','Ownership','Currency','Selling','Cost','Profit','Payment','Balance','Status'], t.map(r=>[r.sheet_code,r.loading_date,r.client_name,r.origin,r.destination,r.driver_name,r.contractor_name,r.ownership,r.currency,r.selling_price,r.actual_cost,r.profit,r.payment_status,r.contract_balance,r.status])); }catch(e){ alert('Export failed: '+(e.message||e)); } }
+function exportTB(){ try{ exportCSV('masar_trial_balance.csv',['Code','Account','Total debit','Total credit','Balance Dr','Balance Cr'], ACC.tb.map(r=>[r.c,r.n,r.dr,r.cr,r.bdr,r.bcr])); }catch(e){ alert('Export failed'); } }
+
+async function renderInsights(){ setLoading(); try{
+  const trips=await q('trips','client_name,origin,destination,currency,selling_price,actual_cost,profit,payment_status,contract_balance,loading_date,ownership');
+  const ins=[];
+  const byc={}; trips.forEach(t=>{const k=t.client_name||'-';(byc[k]=byc[k]||{rev:0,prof:0,n:0});byc[k].rev+=Number(t.selling_price||0);byc[k].prof+=Number(t.profit||0);byc[k].n++;});
+  Object.keys(byc).forEach(k=>{ const v=byc[k]; const m=v.rev?v.prof/v.rev:0; if(v.rev>5000&&m<0.1) ins.push({t:'Low-margin client',d:k+' - '+kshort(v.rev)+' revenue at only '+pct(m)+' margin',bad:1}); });
+  const neg=trips.filter(t=>Number(t.profit||0)<0); if(neg.length) ins.push({t:'Loss-making shipments',d:neg.length+' trip(s) below cost, total '+money(sum(neg,t=>t.profit,'USD'),'USD'),bad:1});
+  const byr={}; trips.forEach(t=>{const k=(t.origin||'?')+' -> '+(t.destination||'?');(byr[k]=byr[k]||{rev:0,prof:0});byr[k].rev+=Number(t.selling_price||0);byr[k].prof+=Number(t.profit||0);});
+  Object.keys(byr).forEach(k=>{ const v=byr[k]; const m=v.rev?v.prof/v.rev:0; if(v.rev>3000&&m<0.08) ins.push({t:'Thin-margin route',d:k+' running at '+pct(m)+' margin',bad:0}); });
+  const own=trips.filter(t=>t.ownership==='own_fleet'),sub=trips.filter(t=>t.ownership!=='own_fleet');
+  const oRev=sum(own,t=>t.selling_price,'USD'),sRev=sum(sub,t=>t.selling_price,'USD');
+  const om=oRev?sum(own,t=>t.profit,'USD')/oRev:0, sm=sRev?sum(sub,t=>t.profit,'USD')/sRev:0;
+  if(own.length&&sub.length) ins.push({t:'Fleet mix',d:'Own-truck margin '+pct(om)+' vs subcontracted '+pct(sm)+(om>=sm?' - your own truck earns more per dollar':' - subcontracting earns more per dollar'),bad:0});
+  const today=new Date(); const overdue=trips.filter(t=>t.payment_status!=='paid'&&Number(t.contract_balance||0)>0&&t.loading_date&&(today-new Date(t.loading_date))/86400000>30);
+  if(overdue.length) ins.push({t:'Overdue receivables',d:overdue.length+' item(s) over 30 days, '+money(sum(overdue,t=>t.contract_balance,'USD'),'USD')+' outstanding',bad:1});
+  view.innerHTML='<div class="tbar"><h2>Business insights &amp; export</h2><button class="btn-gold" onclick="exportTrips()">Export trips (CSV)</button></div>'+
+    '<div class="note">Generated from your actual records - every figure traces to real data, nothing invented.</div>'+
+    (ins.length?ins.map(i=>'<div class="band" style="border-left-color:'+(i.bad?'var(--bad)':'var(--gold)')+'"><div class="k">'+esc(i.t)+'</div><div class="v" style="font-size:15px">'+esc(i.d)+'</div></div>').join(''):'<div class="band"><div class="k">All healthy</div><div class="s">No issues detected in the current data.</div></div>')+
+    '<div class="band" style="margin-top:8px"><div class="k">Exports</div><div class="s">Trips export to CSV (opens in Excel) above. Any statement (P&amp;L, Balance Sheet, invoice) can be saved as PDF with your browser\'s Print. Trial-balance CSV: <button class="ib" onclick="exportTB()">download</button></div></div>';
+}catch(e){ errBox(e); } }
+
+const RENDER={Dashboard:renderDashboard,Finance:renderFinance,Trips:renderTrips,Fleet:renderFleet,Drivers:renderDrivers,Contractors:renderContractors,Clients:renderClients,Invoices:renderInvoices,Custody:renderCustody,Collections:renderCollections,Cash:renderCash,Expenses:renderExpenses,Alerts:renderAlerts,Accounts:renderCOA,Journal:renderJournal,TrialBalance:renderTB,ProfitLoss:renderPL,BalanceSheet:renderBS,Receivables:renderReceivables,Payables:renderPayables,Routes:renderRoutes,Profitability:renderProfitability,CashFlow:renderCashFlow,Insights:renderInsights};
 function closeSide(){ document.getElementById('aside').classList.remove('open'); document.getElementById('backdrop').classList.remove('show'); }
 function buildNav(){ const nav=document.getElementById('nav'); nav.innerHTML=ITEMS.map(it=>it.g?'<div class="grp">'+it.g+'</div>':'<button data-t="'+it.k+'" class="'+(it.k===CURRENT?'on':'')+'"><span class="ic">'+it.ic+'</span>'+(it.lbl||it.k)+'</button>').join('');
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{ CURRENT=b.dataset.t; buildNav(); RENDER[CURRENT](); closeSide(); }); }
