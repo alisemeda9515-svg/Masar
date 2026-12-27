@@ -117,6 +117,8 @@
   @keyframes hgrow{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } } .hbar-fill{ transform-origin:left; animation:hgrow .85s cubic-bezier(.22,.61,.36,1) both; }
   @media (prefers-reduced-motion: reduce){ #view > *,#pagehead .phead,.cbar,.cdraw,.hbar-fill{ animation:none !important; } .nav-ind,.c{ transition:none !important; } }
 
+  .pgrid{ display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(235px,1fr)); } .pcard{ cursor:pointer; text-align:left; font:inherit; color:inherit; width:100%; } .ptxt{ white-space:normal; min-width:150px; max-width:260px; } .pcard .row{ gap:10px; } .pcard .row span:last-child{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+
   /* buttons / toolbars */
   .tbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:22px 2px 12px; flex-wrap:wrap; }
   .tbar h2{ margin:0; }
@@ -372,6 +374,42 @@ function hbars(items,color){ if(!items.length)return '<div class="empty">No data
 function drill(title,cols,rows,render){ const bg=document.createElement('div'); bg.className='modal-bg'; bg.innerHTML='<div class="modal" style="max-width:900px"><div class="modal-h"><b>'+esc(title)+'</b><button type="button" class="x">&#10005;</button></div><div class="modal-b" style="padding:12px 16px">'+(rows.length?table(cols,rows,render):'<div class="empty">No records.</div>')+'</div></div>'; document.body.appendChild(bg); const close=()=>bg.remove(); bg.querySelector('.x').onclick=close; bg.onclick=e=>{ if(e.target===bg)close(); }; }
 function tripDrill(title,rows){ drill(title,[{t:'Code'},{t:'Client'},{t:'Route'},{t:'Selling',n:1},{t:'Profit',n:1},{t:'Status'},{t:'Balance',n:1}],rows,r=>[esc(r.sheet_code||'-'),esc(r.client_name||'-'),esc((r.origin||'-')+' -> '+(r.destination||'-')),money(r.selling_price,r.currency),money(r.profit,r.currency),statusPill(r.status),money(r.contract_balance,r.currency)]); }
 
+/* ================= PARTNERS: from ledger accounts 3201-3204 in the books ================= */
+const PARTNERS=[{c:'3201',n:'Omar Habashi'},{c:'3202',n:'Islam Essam'},{c:'3203',n:'Ali Semeda'},{c:'3204',n:'Ahmed El Akkad'}];
+const PARTNER_SHARE=0.25, PARTNER_TARGET=500000; /* agreed: each pays in 500,000 EGP to hold 25% */
+const EXITED={c:'2301',n:'Mohamed Deif'}; /* left the company; his balance is being paid back */
+function partnerData(){ if(!ACC.tb||!ACC.tb.length)return null;
+  const eq=(ACC.bsl||[]).find(x=>String(x[0]).indexOf('إجمالي حقوق الملكية')>=0), net=(ACC.isl||[]).find(x=>String(x[0]).indexOf('بعد ضريبة')>=0); if(!eq||!net)return null;
+  const rows=PARTNERS.map(p=>{ const t=ACC.tb.find(r=>r.c===p.c)||{cr:0,dr:0}; const bal=t.cr-t.dr; return {c:p.c,n:p.n,added:t.cr,taken:t.dr,bal:bal,owes:Math.max(0,PARTNER_TARGET-bal),over:Math.max(0,bal-PARTNER_TARGET),profit:net[1]*PARTNER_SHARE}; });
+  const rest=eq[1]-rows.reduce((a,r)=>a+r.bal,0); /* equity that is not in the four accounts: capital, retained and this period's result */
+  rows.forEach(r=>{ r.stake=r.bal+rest*PARTNER_SHARE; });
+  return {rows:rows,equity:eq[1],net:net[1]}; }
+const plRow=(l,v,cls,net)=>'<div class="row'+(net?' net':'')+'"><span class="lab">'+l+'</span><span class="'+(cls||'')+'">'+v+'</span></div>';
+const sgn=v=>v<0?'neg':'pos';
+function partnerSection(){ const d=partnerData(); if(!d)return '';
+  return '<h2>Partners . \u0627\u0644\u0634\u0631\u0643\u0627\u0621</h2><div class="pgrid">'+d.rows.map(r=>'<button type="button" class="c pl pcard" onclick="partnerDetail(\''+r.c+'\')"><div class="flexrow"><strong>'+esc(r.n)+'</strong><span class="chip n">'+Math.round(PARTNER_SHARE*100)+'%</span></div><div style="margin-top:8px">'+
+      plRow('Balance . \u0631\u0635\u064a\u062f\u0647',egp(r.bal),r.bal<0?'neg':'')+
+      (r.owes?plRow('Owes . \u0645\u062f\u064a\u0648\u0646',egp(r.owes),'neg'):plRow('Paid extra . \u0632\u064a\u0627\u062f\u0629',egp(r.over),'pos'))+
+      plRow((r.profit<0?'Loss . \u0627\u0644\u062e\u0633\u0627\u0631\u0629':'Profit . \u0645\u0643\u0633\u0628\u0647'),egp(r.profit),sgn(r.profit))+
+      plRow('Share . \u062d\u0635\u062a\u0647',egp(r.stake),sgn(r.stake),1)+
+    '</div><div class="s">Click for every entry</div></button>').join('')+'</div>'+
+    '<div class="note">From the partners\' accounts in MASAR.xlsx, '+esc(ACC.asof)+'. Owes = what he must still pay in to reach '+egp(PARTNER_TARGET)+' and keep his 25%. Share = his part of the company: his balance plus 25% of the company\'s result; the four add up to total equity ('+egp(d.equity)+').</div>'+exitSection(d); }
+function acctLines(code){ let run=0; return ACC.jnl.filter(j=>j[2]===code).map(j=>{ run+=j[6]-j[5]; const other=[...new Set(ACC.jnl.filter(x=>x[0]===j[0]&&x[2]!==code).map(x=>accName(x[2])))]; return {e:j[0],d:j[1],t:j[3],o:other.slice(0,2).join(' / ')+(other.length>2?' ...':''),add:j[6],take:j[5],b:run}; }).filter(x=>x.add||x.take); }
+const ENTRY_COLS=[{t:'Date'},{t:'Description'},{t:'Against'},{t:'Added',n:1},{t:'Taken',n:1},{t:'Balance',n:1},{t:'Entry'}];
+const entryRow=x=>[esc(x.d),'<div class="ptxt" dir="auto">'+esc(x.t)+'</div>','<div class="ptxt" dir="auto">'+esc(x.o)+'</div>',x.add?egp(x.add):'-',x.take?egp(x.take):'-',egp(x.b),'#'+x.e];
+function exitSection(d){ const t=ACC.tb.find(r=>r.c===EXITED.c); const due=t?t.cr-t.dr:0; if(due<1)return ''; const cash=BOOKS.bs.cash+BOOKS.bs.banks, toPay=d.rows.reduce((a,r)=>a+r.owes,0), left=cash-due+toPay;
+  return '<button type="button" class="c pl pcard" style="margin-top:14px" onclick="drill(\'Mohamed Deif - every entry\',ENTRY_COLS,acctLines(EXITED.c),entryRow)"><div class="flexrow"><strong>Paying back '+EXITED.n+'</strong><span class="chip n">left the company</span></div><div style="margin-top:8px">'+
+    plRow('Still to pay him . \u0628\u0627\u0642\u064a \u0644\u0647',egp(due),'neg')+plRow('Cash and banks now',egp(cash))+plRow('Partners still to pay in',egp(toPay),'pos')+plRow('Cash left after both',egp(left),sgn(left),1)+'</div><div class="s">Click for every entry</div></button>'; }
+function partnerDetail(code){ const d=partnerData(); const r=d&&d.rows.find(x=>x.c===code); if(!r)return;
+  const lines=acctLines(code);
+  const share=ACC.isl.filter(x=>x[1]).map(x=>{ const en=enIS(x[0]); return plRow(esc(en),egp(x[1]*PARTNER_SHARE),x[1]<0?'neg':'',/Total|Gross|Net/.test(en)); }).join('');
+  const bg=document.createElement('div'); bg.className='modal-bg';
+  bg.innerHTML='<div class="modal" style="max-width:1080px"><div class="modal-h"><b>'+esc(r.n)+'</b><button type="button" class="x">&#10005;</button></div><div class="modal-b"><div class="grid g2">'+
+      '<div class="c pl"><strong>His account</strong><div style="margin-top:8px">'+plRow('Added to his account',egp(r.added),'pos')+plRow('Taken from his account',egp(-r.taken),'neg')+plRow('Balance . \u0631\u0635\u064a\u062f\u0647',egp(r.bal),r.bal<0?'neg':'',1)+plRow('Needed to hold 25%',egp(PARTNER_TARGET))+(r.owes?plRow('Owes . \u0645\u062f\u064a\u0648\u0646',egp(r.owes),'neg'):plRow('Paid extra . \u0632\u064a\u0627\u062f\u0629',egp(r.over),'pos'))+plRow('Share of company . \u062d\u0635\u062a\u0647',egp(r.stake),sgn(r.stake),1)+'</div></div>'+
+      '<div class="c pl"><strong>His 25% of the profit and loss</strong><div style="margin-top:8px">'+share+'</div></div></div>'+
+    '<h2>Every entry . '+lines.length+'</h2>'+table(ENTRY_COLS,lines,entryRow)+'</div></div>';
+  document.body.appendChild(bg); const close=()=>bg.remove(); bg.querySelector('.x').onclick=close; bg.onclick=e=>{ if(e.target===bg)close(); }; }
+
 async function renderDashboard(){ setLoading(); try{
   const trips=await q('trips','id,sheet_code,loading_date,offloading_date,currency,client_name,origin,destination,driver_name,selling_price,actual_cost,profit,payment_status,contract_balance,contract_balance_status,ownership,status');
   let veh=[],drv=[],con=[],cli=[],cash=[],cust=[],docs=[];
@@ -418,6 +456,7 @@ async function renderDashboard(){ setLoading(); try{
         '<div class="row"><span class="lab">Admin + provisions</span><span class="neg">'+money(-(B.admin+B.provisions),"EGP")+'</span></div>'+
         '<div class="row net"><span class="lab">Net result</span><span class="'+(bookWin?"pos":"neg")+'">'+money(B.net,"EGP")+'</span></div></div></div>'+
     '</div>'+
+    partnerSection()+
     '<h2>Financial KPIs</h2><div class="grid g4">'+
       kpi('','Revenue (USD trips)',money(U.rev,'USD'),U.t.length+' trips . click to view',()=>tripDrill('USD trips',U.t))+
       kpi('mint','Gross profit (USD)',money(U.prof,'USD'),pct(U.margin)+' margin',()=>tripDrill('USD trips',U.t))+
@@ -689,7 +728,7 @@ function accName(c){ const a=ACC.coa.find(x=>x.c===c); return a?a.n:''; }
 function enCat(c){ if(!c)return '-'; if(c.indexOf('ثابتة')>=0)return 'Fixed assets'; if(c.indexOf('أصول')>=0)return 'Assets'; if(c.indexOf('التزام')>=0)return 'Liabilities'; if(c.indexOf('ملكية')>=0||c.indexOf('حقوق')>=0)return 'Equity'; if(c.indexOf('إيراد')>=0)return 'Revenue'; if(c.indexOf('تكلفة')>=0)return 'Cost of revenue'; if(c.indexOf('مصروف')>=0)return 'Expenses'; return c; }
 function enNat(n){ if(!n)return '-'; return n.indexOf('دائن')>=0?'Credit':(n.indexOf('مدين')>=0?'Debit':n); }
 function enGrp(g){ if(!g)return '-'; const m=[['طويلة الأجل','Long-term assets'],['المتداولة','Current assets'],['الأصول','Assets'],['التزام','Liabilities'],['حقوق','Equity'],['إيراد','Revenue'],['تكلفة','Cost of revenue'],['مصروف','Expenses']]; for(const a of m){ if(g.indexOf(a[0])>=0)return a[1]; } return g; }
-function enIS(lab){ const m=[['دولي','International transport revenue'],['محلي','Domestic transport revenue'],['إيرادات أخرى','Other revenue'],['إجمالي الإيرادات','Total revenue'],['بمقاولين','Contractor transport cost'],['تشغيل عربية','Own-truck operating cost'],['حدودية','Border, customs, insurance & fines'],['إهلاك سيارة','Truck depreciation'],['إجمالي تكلفة','Total activity cost'],['مجمل الربح','Gross profit'],['إدارية','Admin & general expenses'],['إهلاك الأصول','Other depreciation'],['مخصصات','Provisions expense'],['فروق عملة','FX differences'],['بيع أصول','Gains on asset sales & misc income'],['فوائد','Interest'],['قبل ضريبة','Net profit before tax'],['ضريبة الدخل','Income tax'],['بعد ضريبة','Net profit after tax']]; for(const a of m){ if(lab.indexOf(a[0])>=0)return a[1]; } return lab; }
+function enIS(lab){ const m=[['دولي','International transport revenue'],['محلي','Domestic transport revenue'],['إيرادات أخرى','Other revenue'],['إجمالي الإيرادات','Total revenue'],['بمقاولين','Contractor transport cost'],['تشغيل عربية','Own-truck operating cost'],['حدودية','Border, customs, insurance & fines'],['إهلاك سيارة','Truck depreciation'],['إجمالي تكلفة','Total activity cost'],['مجمل الربح','Gross profit'],['إدارية','Admin & general expenses'],['إهلاك الأصول','Other depreciation'],['مخصصات','Provisions expense'],['فروق عملة','FX differences'],['بيع أصول','Gains on asset sales & misc income'],['فوائد','Interest'],['قبل ضريبة','Net profit before tax'],['بعد ضريبة','Net profit after tax'],['ضريبة الدخل','Income tax']]; for(const a of m){ if(lab.indexOf(a[0])>=0)return a[1]; } return lab; }
 function enBS(lab){ const m=[['النقدية بالخزينة','Cash on hand'],['البنوك','Banks'],['شيكات تحت التحصيل','Cheques under collection & deposits'],['عهد السائقين','Driver custody'],['أرصدة مدينة','Other receivables'],['العملاء','Accounts receivable (customers)'],['مدينون متنوعون','Misc debtors & related parties'],['الأصول الثابتة','Fixed assets at cost'],['مجمع الإهلاك','Accumulated depreciation'],['مشروعات تحت','Projects under execution & other LT assets'],['إجمالي الأصول','Total assets'],['المقاولون','Accounts payable (contractors)'],['موردون','Other suppliers'],['ضرائب وتأمينات','Taxes & insurance due'],['مصروفات مستحقة','Accrued expenses & deferred income'],['دائنون متنوعون','Misc creditors, provisions & loans'],['إجمالي الالتزامات وحقوق','Total liabilities & equity'],['إجمالي الالتزامات','Total liabilities'],['رأس المال','Capital'],['جاري الشركاء','Partners current account'],['مرحّلة','Retained earnings & reserves'],['الفترة','Period profit (loss)'],['إجمالي حقوق الملكية','Total equity']]; for(const a of m){ if(lab.indexOf(a[0])>=0)return a[1]; } return lab; }
 
 function accNote(){ return '<div class="note">Mirrored from your official books (MASAR.xlsx), '+esc(ACC.asof)+'. The sheet stays the system of record; account names are kept as they appear in your books.</div>'; }
@@ -913,7 +952,7 @@ async function renderFinanceSheet(){ setLoading(); try{
     '<h2>Clients</h2>'+table([{t:'Client'},{t:'Trips',n:1},{t:'Revenue',n:1},{t:'Margin',n:1},{t:'Margin %',n:1},{t:'Collected',n:1},{t:'Remaining',n:1}],cl,r=>[ar(r.client),r.trips==null?'-':r.trips,E(r.revenue_egp),E(r.margin_egp),P(r.margin_pct),E(r.collected_egp),E(r.balance_egp)])+
     '<h2>Contractors</h2>'+table([{t:'Contractor'},{t:'Trips',n:1},{t:'Cost',n:1},{t:'Paid',n:1},{t:'Remaining',n:1}],con,r=>[ar(r.contractor),r.trips==null?'-':r.trips,E(r.total_cost_egp),E(r.paid_egp),E(r.balance_egp)])+
     '<h2>Expense analysis</h2>'+table([{t:'Category'},{t:'Amount',n:1}],exp,r=>[ar(r.category),E(r.amount_egp)])+
-    '<h2>Partner capital</h2>'+table([{t:'Name'},{t:'Capital',n:1},{t:'Share',n:1}],par,r=>[ar(r.partner),E(r.capital_egp),P(r.share_pct)])+
+    '<h2>Partner capital</h2>'+table([{t:'Name'},{t:'Capital',n:1},{t:'% of paid-in capital',n:1}],par,r=>[ar(r.partner),E(r.capital_egp),P(r.share_pct)])+
     '<h2>USD revaluation'+(fx.length&&fx[0].closing_rate!=null?' at '+Number(fx[0].closing_rate).toFixed(2):'')+'</h2>'+table([{t:'Code'},{t:'Account'},{t:'USD balance',n:1},{t:'Book value',n:1},{t:'At closing rate',n:1},{t:'Difference',n:1}],fx,r=>[esc(r.code),ar(r.account),D(r.usd_balance),E(r.book_egp),E(r.closing_egp),E(r.diff_egp)]);
 }catch(e){ errBox(e); } }
 
