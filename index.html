@@ -457,22 +457,22 @@ async function renderDashboard(){ setLoading(); try{
         '<div class="row"><span class="lab">Revenue (USD trips)</span><span>'+money(U.rev,"USD")+'</span></div>'+
         '<div class="row"><span class="lab">Trip costs</span><span class="neg">'+money(-U.cost,"USD")+'</span></div>'+
         '<div class="row net"><span class="lab">Gross profit</span><span class="'+(U.prof>=0?"pos":"neg")+'">'+money(U.prof,"USD")+'</span></div></div></div>'+
-      '<div class="c"><div class="flexrow"><strong>The books - winning overall?</strong><span class="result '+(bookWin?"win":"lose")+'">'+(bookWin?"Profit":"Book loss")+'</span></div><div style="margin-top:10px" class="pl">'+
+      (isFin()?'<div class="c"><div class="flexrow"><strong>The books - winning overall?</strong><span class="result '+(bookWin?"win":"lose")+'">'+(bookWin?"Profit":"Book loss")+'</span></div><div style="margin-top:10px" class="pl">'+
         '<div class="row"><span class="lab">Total revenue</span><span>'+money(B.rev,"EGP")+'</span></div>'+
         '<div class="row"><span class="lab">Gross profit</span><span class="pos">'+money(B.gross,"EGP")+'</span></div>'+
         '<div class="row"><span class="lab">Admin + provisions</span><span class="neg">'+money(-(B.admin+B.provisions),"EGP")+'</span></div>'+
-        '<div class="row net"><span class="lab">Net result</span><span class="'+(bookWin?"pos":"neg")+'">'+money(B.net,"EGP")+'</span></div></div></div>'+
+        '<div class="row net"><span class="lab">Net result</span><span class="'+(bookWin?"pos":"neg")+'">'+money(B.net,"EGP")+'</span></div></div></div>':'')+
     '</div>'+
-    partnerSection()+
+    (isFin()?partnerSection():'')+
     '<h2>Financial KPIs</h2><div class="grid g4">'+
       kpi('','Revenue (USD trips)',money(U.rev,'USD'),U.t.length+' trips . click to view',()=>tripDrill('USD trips',U.t))+
       kpi('mint','Gross profit (USD)',money(U.prof,'USD'),pct(U.margin)+' margin',()=>tripDrill('USD trips',U.t))+
       kpi('cream','Revenue (EGP trips)',money(E.rev,'EGP'),E.t.length+' trips',()=>tripDrill('EGP trips',E.t))+
-      kpi('ink','Net result (books)',money(B.net,'EGP'),'company-wide, '+BOOKS.asof)+
-      kpi('','Cash balance',money(S.cash,'EGP'),'from books')+
-      kpi('','Bank balance',money(S.banks,'EGP'),'from books')+
+      (isFin()?kpi('ink','Net result (books)',money(B.net,'EGP'),'company-wide, '+BOOKS.asof):'')+
+      (isFin()?kpi('','Cash balance',money(S.cash,'EGP'),'from books'):'')+
+      (isFin()?kpi('','Bank balance',money(S.banks,'EGP'),'from books'):'')+
       kpi('rose','Receivables (USD)',money(sum(unpaid,t=>t.contract_balance,'USD'),'USD'),unpaid.length+' unpaid . click',()=>tripDrill('Unpaid / outstanding trips',unpaid))+
-      kpi('sky','Operating expenses',money(B.admin,'EGP'),'admin & general (books)')+
+      (isFin()?kpi('sky','Operating expenses',money(B.admin,'EGP'),'admin & general (books)'):'')+
     '</div>'+
     '<h2>Operational KPIs</h2><div class="grid g4">'+
       kpi('','Total shipments',trips.length,'all trips',()=>tripDrill('All trips',trips))+
@@ -564,7 +564,7 @@ async function renderFinance(){ setLoading(); try{
         '<div class="row"><span class="lab">Partners\' account</span><span>'+money(S.partners,"EGP")+'</span></div>'+
         '<div class="row net"><span class="lab">Total equity</span><span>'+money(S.equity,"EGP")+'</span></div></div></div>'+
     '</div><div class="note">Pulled from MASAR.xlsx (your official double-entry books). EGP and USD are always kept separate. These are a snapshot of the last recorded close; the sheet stays the source of truth.</div>';
-  view.innerHTML=mk('USD')+mk('EGP')+'<div class="note">Above: live operational figures from your trips. Below: your full company books.</div>'+booksHTML;
+  view.innerHTML=mk('USD')+mk('EGP')+(isFin()?'<div class="note">Above: live operational figures from your trips. Below: your full company books.</div>'+booksHTML:'');
 }catch(e){ errBox(e); } }
 
 async function renderCustody(){ setLoading(); try{ const rows=await q('custody','issued_date,amount,currency,status,driver_id',{order:'issued_date',asc:false}); const drv=await q('drivers','id,full_name'); const dm=Object.fromEntries(drv.map(d=>[d.id,d.full_name])); const out=sum(rows.filter(r=>String(r.status).toLowerCase()!=='collected'&&String(r.status).toLowerCase()!=='settled'),r=>r.amount);
@@ -1051,12 +1051,14 @@ const PMETA={Years:{t:'Books by year',s:'All years together, one book per year, 
 const GDARK={Operations:1,Finance:1,Accounting:1,System:1};
 const GICON={Operations:'\u25A3',Commercial:'\u25C6',Finance:'$',RP:'\u2195',Accounting:'\u2630',Analytics:'\u25F0',System:'!'};
 function setHeader(key){ const ph=document.getElementById('pagehead'); if(!ph)return; const m=PMETA[key]; if(key==='Dashboard'||!m){ ph.innerHTML=''; return; } const dark=!!GDARK[m.g]; ph.innerHTML='<div class="phead '+(dark?'dark':'light')+'"><div class="pbar"></div><div><div class="pt">'+esc(m.t)+'</div><div class="ps">'+esc(m.s)+'</div></div><div class="pic">'+(GICON[m.g]||'')+'</div></div>'; }
-function buildNav(){ const nav=document.getElementById('nav'); nav.innerHTML='<div class="nav-ind" id="navInd"></div>'+ITEMS.map(it=>it.g?'<div class="grp">'+it.g+'</div>':'<button data-t="'+it.k+'"><span class="ic">'+it.ic+'</span>'+(it.lbl||it.k)+'</button>').join('');
+var ROLE='';
+function isFin(){ return ROLE==='owner'||ROLE==='admin'||ROLE==='finance'; }
+function buildNav(){ const nav=document.getElementById('nav'); nav.innerHTML='<div class="nav-ind" id="navInd"></div>'+ITEMS.filter(it=>isFin()||it.k!=='CashFlow').map(it=>it.g?'<div class="grp">'+it.g+'</div>':'<button data-t="'+it.k+'"><span class="ic">'+it.ic+'</span>'+(it.lbl||it.k)+'</button>').join('');
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{ CURRENT=b.dataset.t; markNav(); setHeader(CURRENT); RENDER[CURRENT](); closeSide(); }); markNav(); }
 function markNav(){ const nav=document.getElementById('nav'); if(!nav)return; nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===CURRENT)); moveNavIndicator(); }
 function moveNavIndicator(){ const nav=document.getElementById('nav'); const ind=document.getElementById('navInd'); if(!nav||!ind)return; const on=nav.querySelector('button.on'); if(!on){ ind.style.opacity='0'; return; } ind.style.opacity='1'; ind.style.top=on.offsetTop+'px'; ind.style.height=on.offsetHeight+'px'; }
 function setDate(){ try{ document.getElementById('todate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){} }
-async function showApp(session){ document.getElementById('login').style.display='none'; document.getElementById('app').style.display='block'; document.getElementById('who').innerHTML='Owner<b>'+esc(session.user.email)+'</b>'; setDate(); buildNav(); try{ await loadRefs(); }catch(e){} FIN_VERSION=await financeVersion(); await loadFinance(); setHeader(CURRENT); RENDER[CURRENT](); startFinanceWatch(); }
+async function showApp(session){ document.getElementById('login').style.display='none'; document.getElementById('app').style.display='block'; try{ const {data:_pr}=await sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle(); ROLE=(_pr&&_pr.role)||'employee'; }catch(e){ ROLE='employee'; } document.getElementById('who').innerHTML=esc(ROLE.charAt(0).toUpperCase()+ROLE.slice(1))+'<b>'+esc(session.user.email)+'</b>'; setDate(); buildNav(); try{ await loadRefs(); }catch(e){} FIN_VERSION=await financeVersion(); await loadFinance(); setHeader(CURRENT); RENDER[CURRENT](); startFinanceWatch(); }
 function showLogin(){ document.getElementById('app').style.display='none'; document.getElementById('login').style.display='flex'; }
 document.getElementById('loginLogo').innerHTML=logoSVG('#111111');
 document.getElementById('sideLogo').innerHTML=logoSVG('#FFFFFF');
